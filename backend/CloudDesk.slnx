@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CloudDesk.Api/CloudDesk.Api.csproj" />
+  <Project Path="CloudDesk.Tests/CloudDesk.Tests.csproj" />
+</Solution>

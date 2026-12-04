@@ -1,0 +1,11 @@
+@CloudDesk.Api_HostAddress = http://localhost:5172
+
+GET {{CloudDesk.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{CloudDesk.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

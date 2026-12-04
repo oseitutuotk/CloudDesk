@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "dgSpecHash": "tH1cgT+fTvc=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\Osei Tutu Kwabena\\Desktop\\PROJECTS\\CloudDesk\\backend\\CloudDesk.Api\\CloudDesk.Api.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.apigatewayevents\\3.0.1\\amazon.lambda.apigatewayevents.3.0.1.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.applicationloadbalancerevents\\3.0.0\\amazon.lambda.applicationloadbalancerevents.3.0.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.aspnetcoreserver\\10.2.1\\amazon.lambda.aspnetcoreserver.10.2.1.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.aspnetcoreserver.hosting\\2.2.1\\amazon.lambda.aspnetcoreserver.hosting.2.2.1.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.core\\3.3.0\\amazon.lambda.core.3.3.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.logging.aspnetcore\\5.0.0\\amazon.lambda.logging.aspnetcore.5.0.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.runtimesupport\\2.2.0\\amazon.lambda.runtimesupport.2.2.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\amazon.lambda.serialization.systemtextjson\\3.0.1\\amazon.lambda.serialization.systemtextjson.3.0.1.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\microsoft.aspnetcore.openapi\\11.0.0\\microsoft.aspnetcore.openapi.11.0.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\microsoft.openapi\\3.11.0\\microsoft.openapi.3.11.0.nupkg.sha512",
+    "C:\\Users\\Osei Tutu Kwabena\\.nuget\\packages\\snapshotrestore.registry\\1.0.2\\snapshotrestore.registry.1.0.2.nupkg.sha512"
+  ],
+  "logs": []
+}
