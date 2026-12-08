@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 #AWS
 .aws-sam/
+
+#Osei's files
+/CloudDeskFixes.md
