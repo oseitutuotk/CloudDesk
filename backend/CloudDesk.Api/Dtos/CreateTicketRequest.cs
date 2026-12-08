@@ -12,8 +12,8 @@ public class CreateTicketRequest
     public string Description { get; set;} = string.Empty;
 
     [Required]
-    public TicketCategory Category { get; set; }
+    public TicketCategory? Category { get; set; }
 
     [Required]
-    public TicketPriority Priority { get; set; }
+    public TicketPriority? Priority { get; set; }
 }

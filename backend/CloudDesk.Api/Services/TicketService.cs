@@ -21,8 +21,8 @@ public class TicketService : ITicketService
             UserId = userId,
             Title = request.Title.Trim(),
             Description = request.Description.Trim(),
-            Category = request.Category,
-            Priority = request.Priority,
+            Category = request.Category!.Value,
+            Priority = request.Priority!.Value,
         };
 
         ticket.StatusHistory.Add(new StatusHistoryEntry
