@@ -7,7 +7,7 @@ namespace CloudDesk.Api.Data;
 public class InMemoryTicketRepository : ITicketRepository
 {
     private readonly ConcurrentDictionary<string, Ticket> _tickets= new();
-    public Task AddSync(Ticket ticket)
+    public Task AddAsync(Ticket ticket)
     {
         _tickets[ticket.Id] = ticket;
         return Task.CompletedTask;
