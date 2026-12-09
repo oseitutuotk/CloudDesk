@@ -1,0 +1,31 @@
+@host = http://localhost:5172
+
+### Create a ticket
+POST {{host}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Cannot log in",
+  "description": "I get an error on the login page",
+  "category": 1,
+  "priority": 1
+}
+
+### Missing category (expect 400)
+POST {{host}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Valid title",
+  "description": "A long enough description"
+}
+
+### List my tickets
+GET {{host}}/api/tickets
+
+### Get one ticket as the owner (paste a real id)
+GET {{host}}/api/tickets/PASTE-ID-HERE
+
+### Get that ticket as another user (expect 404)
+GET {{host}}/api/tickets/PASTE-ID-HERE
+X-Temp-User-Id: someone-else
