@@ -1,5 +1,5 @@
 using System;
-using static CloudDesk.Api.Models.TicketEnums;
+
 
 namespace CloudDesk.Api.Models;
 

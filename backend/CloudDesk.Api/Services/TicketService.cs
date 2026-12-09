@@ -1,7 +1,6 @@
 using CloudDesk.Api.Data;
 using CloudDesk.Api.Dtos;
 using CloudDesk.Api.Models;
-using static CloudDesk.Api.Models.TicketEnums;
 
 namespace CloudDesk.Api.Services;
 

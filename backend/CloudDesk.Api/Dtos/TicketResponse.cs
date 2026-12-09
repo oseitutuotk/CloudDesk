@@ -1,5 +1,4 @@
 using CloudDesk.Api.Models;
-using static CloudDesk.Api.Models.TicketEnums;
 
 namespace CloudDesk.Api.Dtos;
 
@@ -11,6 +10,6 @@ public record TicketResponse(
     TicketPriority Priority,
     TicketStatus Status,
     DateTime CreatedAt,
-    DateTime UpdateAt,
+    DateTime UpdatedAt,
     List<StatusHistoryEntry> StatusHistory
 );

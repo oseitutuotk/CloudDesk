@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using static CloudDesk.Api.Models.TicketEnums;
+using CloudDesk.Api.Models;
 
 namespace CloudDesk.Api.Dtos;
 
