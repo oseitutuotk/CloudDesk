@@ -1,11 +1,14 @@
+using CloudDesk.Api.Auth;
 using CloudDesk.Api.Dtos;
 using CloudDesk.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CloudDesk.Api.Controllers;
 
 [ApiController]
 [Route("api/tickets")]
+[Authorize]
 public class TicketsController : ControllerBase
 {
     private readonly ITicketService _service;
@@ -18,24 +21,32 @@ public class TicketsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TicketResponse>> Create(CreateTicketRequest request)
     {
-        var created = await _service.CreateAsync(GetUserId(), request);
+        var userId = User.GetUserId()!;
+        var created = await _service.CreateAsync(userId, request);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
     [HttpGet]
     public async Task<ActionResult<List<TicketResponse>>> GetMine()
     {
-        return Ok(await _service.GetMineAsync(GetUserId()));
+        var userId = User.GetUserId()!;
+        return Ok(await _service.GetMineAsync(userId));
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<TicketResponse>> GetById(string id)
     {
-        var ticket = await _service.GetByIdAsync(GetUserId(), id);
+        var userId = User.GetUserId()!;
+        var ticket = await _service.GetByIdAsync(userId, id);
         return ticket is null ? NotFound() : Ok(ticket);
     }
 
-    // TEMPORARY: stands in for the real user until Cognito is wired up.
-    private string GetUserId() =>
-        Request.Headers["X-Temp-User-Id"].FirstOrDefault() ?? "dev-user";
+    [HttpGet("/api/me")]
+    public IActionResult Me() =>
+        Ok(new
+        {
+            userId = User.GetUserId(),
+            groups = User.GetGroups(),
+            isAdmin = User.IsAdmin()
+        });
 }
