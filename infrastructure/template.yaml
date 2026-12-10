@@ -14,11 +14,60 @@ Resources:
   CloudDeskHttpApi:
     Type: AWS::Serverless::HttpApi
 
+  TicketsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 5
+        WriteCapacityUnits: 5
+      AttributeDefinitions:
+        - AttributeName: ticketId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: ticketId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UserIdIndex
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 5
+        - IndexName: StatusIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 5
+
   CloudDeskApiFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: ../backend/CloudDesk.Api/
       Handler: CloudDesk.Api
+      Environment:
+        Variables:
+          TICKETS_TABLE_NAME: !Ref TicketsTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TicketsTable
       Events:
         AnyRoute:
           Type: HttpApi
@@ -31,3 +80,5 @@ Outputs:
   ApiUrl:
     Description: Base URL of the CloudDesk API
     Value: !Sub "https://${CloudDeskHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TicketsTableName:
+    Value: !Ref TicketsTable

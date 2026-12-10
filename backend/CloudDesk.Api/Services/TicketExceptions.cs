@@ -9,3 +9,5 @@ public class TicketNotFoundException(string id)
 public class InvalidStatusTransitionException(TicketStatus from, TicketStatus to)
     : Exception($"Ticket cannot move from {from} to {to}");
 
+public class InvalidPageTokenException() : Exception("The page token is invalid.");
+

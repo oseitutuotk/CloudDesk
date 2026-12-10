@@ -1,3 +1,4 @@
+using Amazon.DynamoDBv2;
 using Amazon.Lambda.AspNetCoreServer.Hosting;
 using CloudDesk.Api.Data;
 using CloudDesk.Api.Services;
@@ -14,7 +15,20 @@ builder.Services
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+var tableName = builder.Configuration["TICKETS_TABLE_NAME"];
+
+if (string.IsNullOrWhiteSpace(tableName))
+{
+    // Local development without AWS: keep using memory.
+    builder.Services.AddSingleton<ITicketRepository, InMemoryTicketRepository>();
+}
+else
+{
+    builder.Services.AddSingleton<IAmazonDynamoDB>(_ => new AmazonDynamoDBClient());
+    builder.Services.AddSingleton<ITicketRepository>(sp =>
+        new DynamoDbTicketRepository(sp.GetRequiredService<IAmazonDynamoDB>(), tableName));
+}
+
 builder.Services.AddScoped<ITicketService, TicketService>();
 
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
