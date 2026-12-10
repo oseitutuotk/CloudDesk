@@ -57,4 +57,49 @@ public class TicketService : ITicketService
     private static TicketResponse ToResponse(Ticket t) =>
         new(t.Id, t.Title, t.Description, t.Category, t.Priority,
             t.Status, t.CreatedAt, t.UpdatedAt, t.StatusHistory);
+
+    private static readonly Dictionary<TicketStatus, TicketStatus[]> AllowedTransitions = new()
+    {
+        [TicketStatus.Open] = [TicketStatus.InProgress, TicketStatus.Closed],
+        [TicketStatus.InProgress] = [TicketStatus.Resolved, TicketStatus.Open],
+        [TicketStatus.Resolved] = [TicketStatus.Closed, TicketStatus.InProgress],
+        [TicketStatus.Closed] = [],
+    };
+
+    public async Task<PagedResponse<TicketResponse>> GetAllAsync(
+        TicketStatus? status, int limit, string? nextToken)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 50);
+        var (items, next) = await _repository.GetAllAsync(status, safeLimit, nextToken);
+        return new PagedResponse<TicketResponse>(items.Select(ToResponse).ToList(), next);
+    }
+
+    public async Task<TicketResponse> GetAnyAsync(string id)
+    {
+        var ticket = await _repository.GetByIdAsync(id)
+            ?? throw new TicketNotFoundException(id);
+        return ToResponse(ticket);
+    }
+
+    public async Task<TicketResponse> UpdateStatusAsync(string adminId, string id, TicketStatus newStatus)
+    {
+        var ticket = await _repository.GetByIdAsync(id)
+            ?? throw new TicketNotFoundException(id);
+
+        if (!AllowedTransitions[ticket.Status].Contains(newStatus))
+        {
+            throw new InvalidStatusTransitionException(ticket.Status, newStatus);
+        }
+
+        ticket.Status = newStatus;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        ticket.StatusHistory.Add(new StatusHistoryEntry
+        {
+            Status = newStatus,
+            ChangedBy = adminId,
+        });
+
+        await _repository.UpdateAsync(ticket);
+        return ToResponse(ticket);
+    }
 }

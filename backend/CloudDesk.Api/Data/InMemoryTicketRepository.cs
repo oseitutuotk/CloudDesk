@@ -28,4 +28,29 @@ public class InMemoryTicketRepository : ITicketRepository
 
         return Task.FromResult(result);
     }
-}
+
+    public Task UpdateAsync(Ticket ticket)
+    {
+        _tickets[ticket.Id] = ticket;
+        return Task.CompletedTask;
+    }
+
+    public Task<(List<Ticket> Items, string? NextToken)> GetAllAsync(
+        TicketStatus? status, int limit, string? nextToken)
+    {
+        var query = _tickets.Values.AsEnumerable();
+
+        if (status is not null)
+        {
+            query = query.Where(t => t.Status == status);
+        }
+
+        var ordered = query.OrderByDescending(t => t.CreatedAt).ToList();
+
+        var skip = int.TryParse(nextToken, out var parsed) ? parsed : 0;
+        var items = ordered.Skip(skip).Take(limit).ToList();
+        var next = skip + items.Count < ordered.Count ? (skip + items.Count).ToString() : null;
+
+        return Task.FromResult((items, next));
+    }
+    }

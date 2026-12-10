@@ -1,4 +1,5 @@
 @host = http://localhost:5172
+@host = https://vlkg0pd0jf.execute-api.eu-west-1.amazonaws.com 
 
 ### Create a ticket
 POST {{host}}/api/tickets
@@ -7,8 +8,8 @@ Content-Type: application/json
 {
   "title": "Cannot log in",
   "description": "I get an error on the login page",
-  "category": 1,
-  "priority": 1
+  "category": "AccountIssues",
+  "priority": "High"
 }
 
 ### Missing category (expect 400)

@@ -80,4 +80,82 @@ public class TicketServiceTests
         Assert.False(isValid);
         Assert.Contains(results, r => r.MemberNames.Contains(nameof(CreateTicketRequest.Category)));
     }
+
+    [Fact]
+public async Task UpdateStatusAsync_ValidTransition_UpdatesStatusAndAddsHistory()
+{
+    var service = CreateService();
+    var created = await service.CreateAsync("user-1", ValidRequest());
+
+    var updated = await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.InProgress);
+
+    Assert.Equal(TicketStatus.InProgress, updated.Status);
+    Assert.Equal(2, updated.StatusHistory.Count);
+    Assert.Equal("admin-1", updated.StatusHistory[1].ChangedBy);
+}
+
+[Fact]
+public async Task UpdateStatusAsync_InvalidTransition_Throws()
+{
+    var service = CreateService();
+    var created = await service.CreateAsync("user-1", ValidRequest());
+
+    await Assert.ThrowsAsync<InvalidStatusTransitionException>(() =>
+        service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Resolved));
+}
+
+[Fact]
+public async Task UpdateStatusAsync_UnknownTicket_Throws()
+{
+    var service = CreateService();
+
+    await Assert.ThrowsAsync<TicketNotFoundException>(() =>
+        service.UpdateStatusAsync("admin-1", "does-not-exist", TicketStatus.InProgress));
+}
+
+[Theory]
+[InlineData(TicketStatus.Open)]
+[InlineData(TicketStatus.InProgress)]
+[InlineData(TicketStatus.Resolved)]
+public async Task UpdateStatusAsync_ClosedTicketCannotMove(TicketStatus target)
+{
+    var service = CreateService();
+    var created = await service.CreateAsync("user-1", ValidRequest());
+    await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Closed);
+
+    await Assert.ThrowsAsync<InvalidStatusTransitionException>(() =>
+        service.UpdateStatusAsync("admin-1", created.Id, target));
+}
+
+[Fact]
+public async Task GetAllAsync_FiltersByStatus()
+{
+    var service = CreateService();
+    var first = await service.CreateAsync("user-1", ValidRequest());
+    await service.CreateAsync("user-2", ValidRequest());
+    await service.UpdateStatusAsync("admin-1", first.Id, TicketStatus.InProgress);
+
+    var result = await service.GetAllAsync(TicketStatus.InProgress, 10, null);
+
+    Assert.Single(result.Items);
+    Assert.Equal(first.Id, result.Items[0].Id);
+}
+
+[Fact]
+public async Task GetAllAsync_PagesThroughResults()
+{
+    var service = CreateService();
+    for (var i = 0; i < 3; i++)
+    {
+        await service.CreateAsync("user-1", ValidRequest());
+    }
+
+    var page1 = await service.GetAllAsync(null, 2, null);
+    var page2 = await service.GetAllAsync(null, 2, page1.NextToken);
+
+    Assert.Equal(2, page1.Items.Count);
+    Assert.NotNull(page1.NextToken);
+    Assert.Single(page2.Items);
+    Assert.Null(page2.NextToken);
+}
 }

@@ -1,0 +1,33 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CloudDesk support ticket API
+
+Globals:
+  Function:
+    Runtime: dotnet10
+    Architectures:
+      - x86_64
+    MemorySize: 512
+    Timeout: 15
+
+Resources:
+  CloudDeskHttpApi:
+    Type: AWS::Serverless::HttpApi
+
+  CloudDeskApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/CloudDesk.Api/
+      Handler: CloudDesk.Api
+      Events:
+        AnyRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudDeskHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the CloudDesk API
+    Value: !Sub "https://${CloudDeskHttpApi}.execute-api.${AWS::Region}.amazonaws.com"

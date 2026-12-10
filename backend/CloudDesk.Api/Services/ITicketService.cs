@@ -1,5 +1,6 @@
 using System;
 using CloudDesk.Api.Dtos;
+using CloudDesk.Api.Models;
 
 namespace CloudDesk.Api.Services;
 
@@ -10,4 +11,8 @@ public interface ITicketService
     Task<List<TicketResponse>> GetMineAsync(string userId);
 
     Task<TicketResponse?> GetByIdAsync(string userId, string id);
+
+    Task<PagedResponse<TicketResponse>> GetAllAsync(TicketStatus? status, int limit, string? nextToken);
+    Task<TicketResponse> GetAnyAsync(string id);
+    Task<TicketResponse> UpdateStatusAsync(string adminId, string id, TicketStatus newStatus);
 }
