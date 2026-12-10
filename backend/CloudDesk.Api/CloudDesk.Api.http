@@ -1,5 +1,5 @@
 @host = http://localhost:5172
-@host = https://vlkg0pd0jf.execute-api.eu-west-1.amazonaws.com 
+@host = 
 
 ### Create a ticket
 POST {{host}}/api/tickets
