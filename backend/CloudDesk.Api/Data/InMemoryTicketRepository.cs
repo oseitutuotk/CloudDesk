@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using CloudDesk.Api.Models;
+using CloudDesk.Api.Services;
 
 namespace CloudDesk.Api.Data;
 
@@ -47,7 +48,12 @@ public class InMemoryTicketRepository : ITicketRepository
 
         var ordered = query.OrderByDescending(t => t.CreatedAt).ToList();
 
-        var skip = int.TryParse(nextToken, out var parsed) ? parsed : 0;
+        if (nextToken is not null && !int.TryParse(nextToken, out var parsed))
+        {
+            throw new InvalidPageTokenException();
+        }
+
+        var skip = nextToken is null ? 0 : int.Parse(nextToken);
         var items = ordered.Skip(skip).Take(limit).ToList();
         var next = skip + items.Count < ordered.Count ? (skip + items.Count).ToString() : null;
 
