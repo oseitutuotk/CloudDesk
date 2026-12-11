@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using CloudDesk.Api.Services;
 
 namespace CloudDesk.Api.Errors;
 
