@@ -14,6 +14,18 @@ Resources:
   CloudDeskHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:5173
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        MaxAge: 600
       Auth:
         DefaultAuthorizer: CognitoJwt
         Authorizers:
@@ -122,12 +134,24 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref TicketsTable
       Events:
-        AnyRoute:
+        GetApi:
           Type: HttpApi
           Properties:
             ApiId: !Ref CloudDeskHttpApi
             Path: /{proxy+}
-            Method: ANY
+            Method: GET
+        PostApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudDeskHttpApi
+            Path: /{proxy+}
+            Method: POST
+        PatchApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref CloudDeskHttpApi
+            Path: /{proxy+}
+            Method: PATCH
 
 Outputs:
   ApiUrl:
