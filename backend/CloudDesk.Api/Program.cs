@@ -2,6 +2,7 @@ using Amazon.DynamoDBv2;
 using Amazon.Lambda.AspNetCoreServer.Hosting;
 using CloudDesk.Api.Auth;
 using CloudDesk.Api.Data;
+using CloudDesk.Api.Errors;
 using CloudDesk.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Scalar.AspNetCore;
@@ -17,6 +18,8 @@ builder.Services
 builder.Services.AddAuthorization(o =>
     o.AddPolicy("Admin", p => p.RequireAssertion(ctx => ctx.User.IsAdmin())));
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, StatusCodeAuthResultHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -47,6 +50,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
 app.UseAuthorization();

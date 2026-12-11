@@ -1,5 +1,6 @@
 using CloudDesk.Api.Data;
 using CloudDesk.Api.Dtos;
+using CloudDesk.Api.Errors;
 using CloudDesk.Api.Models;
 
 namespace CloudDesk.Api.Services;
@@ -48,7 +49,7 @@ public class TicketService : ITicketService
         // so we never reveal that someone else's ticket exists.
         if (ticket is null || ticket.UserId != userId)
         {
-            return null;
+            throw new NotFoundException($"Ticket {id} was not found");
         }
 
         return ToResponse(ticket);
@@ -77,18 +78,19 @@ public class TicketService : ITicketService
     public async Task<TicketResponse> GetAnyAsync(string id)
     {
         var ticket = await _repository.GetByIdAsync(id)
-            ?? throw new TicketNotFoundException(id);
+            ?? throw new NotFoundException($"Ticket {id} was not found");
         return ToResponse(ticket);
     }
 
     public async Task<TicketResponse> UpdateStatusAsync(string adminId, string id, TicketStatus newStatus)
     {
         var ticket = await _repository.GetByIdAsync(id)
-            ?? throw new TicketNotFoundException(id);
+            ?? throw new NotFoundException($"Ticket {id} was not found");
 
         if (!AllowedTransitions[ticket.Status].Contains(newStatus))
         {
-            throw new InvalidStatusTransitionException(ticket.Status, newStatus);
+            throw new CloudDesk.Api.Errors.InvalidStatusTransitionException(
+                $"Ticket cannot move from {ticket.Status} to {newStatus}");
         }
 
         ticket.Status = newStatus;

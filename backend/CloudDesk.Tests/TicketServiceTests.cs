@@ -44,14 +44,22 @@ public class TicketServiceTests
     }
 
     [Fact]
-    public async Task GetByIdAsync_ReturnsNull_WhenTicketBelongsToAnotherUser()
+    public async Task GetByIdAsync_ThrowsNotFound_WhenTicketBelongsToAnotherUser()
     {
         var service = CreateService();
         var created = await service.CreateAsync("user-1", ValidRequest());
 
-        var result = await service.GetByIdAsync("user-2", created.Id);
+        await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
+            service.GetByIdAsync("user-2", created.Id));
+    }
 
-        Assert.Null(result);
+    [Fact]
+    public async Task GetByIdAsync_ThrowsNotFound_WhenTicketIsMissing()
+    {
+        var service = CreateService();
+
+        await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
+            service.GetByIdAsync("missing", "user1"));
     }
 
     [Fact]
@@ -100,7 +108,7 @@ public async Task UpdateStatusAsync_InvalidTransition_Throws()
     var service = CreateService();
     var created = await service.CreateAsync("user-1", ValidRequest());
 
-    await Assert.ThrowsAsync<InvalidStatusTransitionException>(() =>
+    await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
         service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Resolved));
 }
 
@@ -109,7 +117,7 @@ public async Task UpdateStatusAsync_UnknownTicket_Throws()
 {
     var service = CreateService();
 
-    await Assert.ThrowsAsync<TicketNotFoundException>(() =>
+    await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
         service.UpdateStatusAsync("admin-1", "does-not-exist", TicketStatus.InProgress));
 }
 
@@ -123,7 +131,7 @@ public async Task UpdateStatusAsync_ClosedTicketCannotMove(TicketStatus target)
     var created = await service.CreateAsync("user-1", ValidRequest());
     await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Closed);
 
-    await Assert.ThrowsAsync<InvalidStatusTransitionException>(() =>
+    await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
         service.UpdateStatusAsync("admin-1", created.Id, target));
 }
 
