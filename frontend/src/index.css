@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (frontend/CLAUDE.md section 7).
+ * Tailwind v4 reads @theme and generates utilities from it:
+ * --color-canvas becomes bg-canvas, text-canvas, border-canvas, and so on.
+ * Keep raw hex values here only; components use the token names.
+ */
+@theme {
+  /* Surfaces */
+  --color-canvas: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-hover: #f3f4f6;
+
+  /* Text */
+  --color-ink: #111827;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+
+  /* The single accent */
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-pressed: #1e40af;
+  --color-accent-soft: #eff6ff;
+
+  /* Feedback (errors only, never decoration) */
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+
+  /* Type: Inter for everything, mono only for ticket keys */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Type scale: 12 / 13 / 14 (base) / 16 / 20 */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.01em;
+
+  /* Radius: 6px controls, 8px cards and modals */
+  --radius-control: 6px;
+  --radius-card: 8px;
+
+  /* One soft shadow, for modals and dropdowns only */
+  --shadow-overlay: 0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -4px rgb(17 24 39 / 0.12);
+
+  /* Layout */
+  --spacing-sidebar: 240px;
+  --spacing-rail: 64px;
+  --spacing-topbar: 56px;
+  --spacing-row: 48px;
+
+  /* Motion (section 9) */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    /* Inter: open digits and single-storey a read better at 13-14px */
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  /* One focus ring style everywhere, keyboard only */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #dbeafe;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Tabular figures for dates, counts and keys so columns line up */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
