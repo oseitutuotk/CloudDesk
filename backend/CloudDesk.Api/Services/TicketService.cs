@@ -14,11 +14,13 @@ public class TicketService : ITicketService
         _repository = repository;
     }
 
-    public async Task<TicketResponse> CreateAsync(string userId, CreateTicketRequest request)
+    public async Task<TicketResponse> CreateAsync(
+        string userId, CreateTicketRequest request, string? userEmail)
     {
         var ticket = new Ticket
         {
             UserId = userId,
+            CreatedByEmail = userEmail,
             Title = request.Title.Trim(),
             Description = request.Description.Trim(),
             Category = request.Category!.Value,
@@ -29,6 +31,7 @@ public class TicketService : ITicketService
         {
             Status = TicketStatus.Open,
             ChangedBy = userId,
+            ChangedByEmail = userEmail,
         });
 
         await _repository.AddAsync(ticket);
@@ -57,7 +60,8 @@ public class TicketService : ITicketService
 
     private static TicketResponse ToResponse(Ticket t) =>
         new(t.Id, t.Title, t.Description, t.Category, t.Priority,
-            t.Status, t.CreatedAt, t.UpdatedAt, t.StatusHistory);
+            t.Status, t.CreatedAt, t.UpdatedAt, t.StatusHistory,
+            t.CreatedByEmail);
 
     private static readonly Dictionary<TicketStatus, TicketStatus[]> AllowedTransitions = new()
     {
@@ -82,7 +86,8 @@ public class TicketService : ITicketService
         return ToResponse(ticket);
     }
 
-    public async Task<TicketResponse> UpdateStatusAsync(string adminId, string id, TicketStatus newStatus)
+    public async Task<TicketResponse> UpdateStatusAsync(
+        string adminId, string id, TicketStatus newStatus, string? adminEmail)
     {
         var ticket = await _repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"Ticket {id} was not found");
@@ -99,6 +104,7 @@ public class TicketService : ITicketService
         {
             Status = newStatus,
             ChangedBy = adminId,
+            ChangedByEmail = adminEmail,
         });
 
         await _repository.UpdateAsync(ticket);

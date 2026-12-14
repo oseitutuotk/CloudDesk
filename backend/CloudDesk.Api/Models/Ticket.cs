@@ -9,6 +9,8 @@ public class Ticket
 
     public string UserId { get; set; } = string.Empty;
 
+    public string? CreatedByEmail { get; set; }
+
     public string Title { get; set; } = string.Empty;
 
     public string Description { get; set;} = string.Empty;
@@ -34,4 +36,6 @@ public class StatusHistoryEntry
     public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 
     public string ChangedBy { get; set; } = string.Empty;
+
+    public string? ChangedByEmail { get; set; }
 }

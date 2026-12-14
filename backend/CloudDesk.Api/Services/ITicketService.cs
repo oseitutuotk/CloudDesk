@@ -6,7 +6,8 @@ namespace CloudDesk.Api.Services;
 
 public interface ITicketService
 {
-    Task<TicketResponse> CreateAsync(string userId, CreateTicketRequest request);
+    Task<TicketResponse> CreateAsync(
+        string userId, CreateTicketRequest request, string? userEmail);
 
     Task<List<TicketResponse>> GetMineAsync(string userId);
 

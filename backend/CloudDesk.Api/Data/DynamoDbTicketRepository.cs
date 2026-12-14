@@ -148,6 +148,7 @@ public class DynamoDbTicketRepository : ITicketRepository
     {
         ["ticketId"] = new() { S = t.Id },
         ["userId"] = new() { S = t.UserId },
+        ["createdByEmail"] = new() { S = t.CreatedByEmail ?? string.Empty },
         ["title"] = new() { S = t.Title },
         ["description"] = new() { S = t.Description },
         ["category"] = new() { S = t.Category.ToString() },
@@ -164,6 +165,7 @@ public class DynamoDbTicketRepository : ITicketRepository
                     ["status"] = new() { S = h.Status.ToString() },
                     ["changedAt"] = new() { S = Format(h.ChangedAt) },
                     ["changedBy"] = new() { S = h.ChangedBy },
+                    ["changedByEmail"] = new() { S = h.ChangedByEmail ?? string.Empty },
                 },
             }).ToList(),
         },
@@ -173,6 +175,7 @@ public class DynamoDbTicketRepository : ITicketRepository
     {
         Id = Str(item, "ticketId"),
         UserId = Str(item, "userId"),
+        CreatedByEmail = StrOrNull(item, "createdByEmail"),
         Title = Str(item, "title"),
         Description = Str(item, "description"),
         Category = Enum.Parse<TicketCategory>(Str(item, "category")),
@@ -185,11 +188,17 @@ public class DynamoDbTicketRepository : ITicketRepository
             Status = Enum.Parse<TicketStatus>(Str(h.M, "status")),
             ChangedAt = Parse(Str(h.M, "changedAt")),
             ChangedBy = Str(h.M, "changedBy"),
+            ChangedByEmail = StrOrNull(h.M, "changedByEmail"),
         }).ToList(),
     };
 
     private static string Str(Dictionary<string, AttributeValue> map, string key) =>
         map[key].S ?? string.Empty;
+
+    private static string? StrOrNull(Dictionary<string, AttributeValue> map, string key) =>
+        map.TryGetValue(key, out var value) && !string.IsNullOrEmpty(value.S)
+            ? value.S
+            : null;
 
     private static string Format(DateTime value) =>
         value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);

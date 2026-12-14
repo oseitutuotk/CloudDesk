@@ -35,7 +35,8 @@ public class AdminTicketsController : ControllerBase
         var ticket = await _service.UpdateStatusAsync(
             User.GetUserId()!,
             id,
-            request.Status);
+            request.Status,
+            User.GetEmail());
         return Ok(ticket);
     }
 }

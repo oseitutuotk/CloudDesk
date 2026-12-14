@@ -23,19 +23,21 @@ public class TicketServiceTests
     {
         var service = CreateService();
 
-        var result = await service.CreateAsync("user-1", ValidRequest());
+        var result = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
 
         Assert.Equal(TicketStatus.Open, result.Status);
+        Assert.Equal("user-1@example.com", result.CreatedByEmail);
         Assert.Single(result.StatusHistory);
         Assert.Equal(TicketStatus.Open, result.StatusHistory[0].Status);
         Assert.Equal("user-1", result.StatusHistory[0].ChangedBy);
+        Assert.Equal("user-1@example.com", result.StatusHistory[0].ChangedByEmail);
     }
 
     [Fact]
     public async Task GetByIdAsync_ReturnsTicket_WhenOwnerAsksForIt()
     {
         var service = CreateService();
-        var created = await service.CreateAsync("user-1", ValidRequest());
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
 
         var result = await service.GetByIdAsync("user-1", created.Id);
 
@@ -47,7 +49,7 @@ public class TicketServiceTests
     public async Task GetByIdAsync_ThrowsNotFound_WhenTicketBelongsToAnotherUser()
     {
         var service = CreateService();
-        var created = await service.CreateAsync("user-1", ValidRequest());
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
 
         await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
             service.GetByIdAsync("user-2", created.Id));
@@ -66,9 +68,9 @@ public class TicketServiceTests
     public async Task GetMineAsync_ReturnsOnlyTheCallersTickets()
     {
         var service = CreateService();
-        await service.CreateAsync("user-1", ValidRequest());
-        await service.CreateAsync("user-1", ValidRequest());
-        await service.CreateAsync("user-2", ValidRequest());
+        await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+        await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+        await service.CreateAsync("user-2", ValidRequest(), "user-2@example.com");
 
         var result = await service.GetMineAsync("user-1");
 
@@ -93,9 +95,10 @@ public class TicketServiceTests
 public async Task UpdateStatusAsync_ValidTransition_UpdatesStatusAndAddsHistory()
 {
     var service = CreateService();
-    var created = await service.CreateAsync("user-1", ValidRequest());
+    var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
 
-    var updated = await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.InProgress);
+    var updated = await service.UpdateStatusAsync(
+        "admin-1", created.Id, TicketStatus.InProgress, "admin@example.com");
 
     Assert.Equal(TicketStatus.InProgress, updated.Status);
     Assert.Equal(2, updated.StatusHistory.Count);
@@ -106,10 +109,11 @@ public async Task UpdateStatusAsync_ValidTransition_UpdatesStatusAndAddsHistory(
 public async Task UpdateStatusAsync_InvalidTransition_Throws()
 {
     var service = CreateService();
-    var created = await service.CreateAsync("user-1", ValidRequest());
+    var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
 
     await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
-        service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Resolved));
+        service.UpdateStatusAsync(
+            "admin-1", created.Id, TicketStatus.Resolved, "admin@example.com"));
 }
 
 [Fact]
@@ -118,7 +122,8 @@ public async Task UpdateStatusAsync_UnknownTicket_Throws()
     var service = CreateService();
 
     await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
-        service.UpdateStatusAsync("admin-1", "does-not-exist", TicketStatus.InProgress));
+        service.UpdateStatusAsync(
+            "admin-1", "does-not-exist", TicketStatus.InProgress, "admin@example.com"));
 }
 
 [Theory]
@@ -128,20 +133,23 @@ public async Task UpdateStatusAsync_UnknownTicket_Throws()
 public async Task UpdateStatusAsync_ClosedTicketCannotMove(TicketStatus target)
 {
     var service = CreateService();
-    var created = await service.CreateAsync("user-1", ValidRequest());
-    await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Closed);
+    var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+    await service.UpdateStatusAsync(
+        "admin-1", created.Id, TicketStatus.Closed, "admin@example.com");
 
     await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
-        service.UpdateStatusAsync("admin-1", created.Id, target));
+        service.UpdateStatusAsync(
+            "admin-1", created.Id, target, "admin@example.com"));
 }
 
 [Fact]
 public async Task GetAllAsync_FiltersByStatus()
 {
     var service = CreateService();
-    var first = await service.CreateAsync("user-1", ValidRequest());
-    await service.CreateAsync("user-2", ValidRequest());
-    await service.UpdateStatusAsync("admin-1", first.Id, TicketStatus.InProgress);
+    var first = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+    await service.CreateAsync("user-2", ValidRequest(), "user-2@example.com");
+    await service.UpdateStatusAsync(
+        "admin-1", first.Id, TicketStatus.InProgress, "admin@example.com");
 
     var result = await service.GetAllAsync(TicketStatus.InProgress, 10, null);
 
@@ -155,7 +163,7 @@ public async Task GetAllAsync_PagesThroughResults()
     var service = CreateService();
     for (var i = 0; i < 3; i++)
     {
-        await service.CreateAsync("user-1", ValidRequest());
+        await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
     }
 
     var page1 = await service.GetAllAsync(null, 2, null);

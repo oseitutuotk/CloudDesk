@@ -11,5 +11,6 @@ public record TicketResponse(
     TicketStatus Status,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    List<StatusHistoryEntry> StatusHistory
+    List<StatusHistoryEntry> StatusHistory,
+    string? CreatedByEmail
 );

@@ -22,7 +22,7 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<TicketResponse>> Create(CreateTicketRequest request)
     {
         var userId = User.GetUserId()!;
-        var created = await _service.CreateAsync(userId, request);
+        var created = await _service.CreateAsync(userId, request, User.GetEmail());
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -46,6 +46,7 @@ public class TicketsController : ControllerBase
         Ok(new
         {
             userId = User.GetUserId(),
+            email = User.GetEmail(),
             groups = User.GetGroups(),
             isAdmin = User.IsAdmin()
         });
