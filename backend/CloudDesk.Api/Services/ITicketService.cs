@@ -14,6 +14,7 @@ public interface ITicketService
     Task<TicketResponse?> GetByIdAsync(string userId, string id);
 
     Task<PagedResponse<TicketResponse>> GetAllAsync(TicketStatus? status, int limit, string? nextToken);
-    Task<TicketResponse> GetAnyAsync(string id);
-    Task<TicketResponse> UpdateStatusAsync(string adminId, string id, TicketStatus newStatus);
+    Task<TicketResponse> GetByIdForAdminAsync(string id);
+    Task<TicketResponse> UpdateStatusAsync(
+        string adminId, string id, TicketStatus newStatus, string? adminEmail);
 }

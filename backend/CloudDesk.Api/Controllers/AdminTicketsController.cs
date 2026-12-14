@@ -29,6 +29,10 @@ public class AdminTicketsController : ControllerBase
         return Ok(await _service.GetAllAsync(status, limit, nextToken));
     }
 
+    [HttpGet("{id}")]
+    public async Task<IActionResult> Get(string id) =>
+        Ok(await _service.GetByIdForAdminAsync(id));
+
     [HttpPatch("{id}/status")]
     public async Task<IActionResult> UpdateStatus(string id, UpdateStatusRequest request)
     {

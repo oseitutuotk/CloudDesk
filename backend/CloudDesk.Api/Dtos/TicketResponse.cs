@@ -12,5 +12,6 @@ public record TicketResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     List<StatusHistoryEntry> StatusHistory,
-    string? CreatedByEmail
+    string? CreatedByEmail,
+    IReadOnlyList<TicketStatus> AllowedTransitions
 );

@@ -61,15 +61,7 @@ public class TicketService : ITicketService
     private static TicketResponse ToResponse(Ticket t) =>
         new(t.Id, t.Title, t.Description, t.Category, t.Priority,
             t.Status, t.CreatedAt, t.UpdatedAt, t.StatusHistory,
-            t.CreatedByEmail);
-
-    private static readonly Dictionary<TicketStatus, TicketStatus[]> AllowedTransitions = new()
-    {
-        [TicketStatus.Open] = [TicketStatus.InProgress, TicketStatus.Closed],
-        [TicketStatus.InProgress] = [TicketStatus.Resolved, TicketStatus.Open],
-        [TicketStatus.Resolved] = [TicketStatus.Closed, TicketStatus.InProgress],
-        [TicketStatus.Closed] = [],
-    };
+            t.CreatedByEmail, TicketStatusRules.AllowedFrom(t.Status));
 
     public async Task<PagedResponse<TicketResponse>> GetAllAsync(
         TicketStatus? status, int limit, string? nextToken)
@@ -79,7 +71,7 @@ public class TicketService : ITicketService
         return new PagedResponse<TicketResponse>(items.Select(ToResponse).ToList(), next);
     }
 
-    public async Task<TicketResponse> GetAnyAsync(string id)
+    public async Task<TicketResponse> GetByIdForAdminAsync(string id)
     {
         var ticket = await _repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"Ticket {id} was not found");
@@ -92,7 +84,7 @@ public class TicketService : ITicketService
         var ticket = await _repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"Ticket {id} was not found");
 
-        if (!AllowedTransitions[ticket.Status].Contains(newStatus))
+        if (!TicketStatusRules.AllowedFrom(ticket.Status).Contains(newStatus))
         {
             throw new CloudDesk.Api.Errors.InvalidStatusTransitionException(
                 $"Ticket cannot move from {ticket.Status} to {newStatus}");
