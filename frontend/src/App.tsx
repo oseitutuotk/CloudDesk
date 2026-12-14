@@ -1,8 +1,10 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Providers } from "@/app/Providers";
-import { TemporaryHome } from "@/app/TemporaryHome";
 import { AuthProvider } from "@/auth/AuthProvider";
+import { AppShell } from "@/components/layout/AppShell";
+import { AllTicketsPage } from "@/features/admin/AllTicketsPage";
+import { MyTicketsPage } from "@/features/tickets/MyTicketsPage";
 import { RequireAdmin } from "@/auth/RequireAdmin";
 import { PublicOnly, RequireAuth } from "@/auth/RequireAuth";
 import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage";
@@ -14,13 +16,15 @@ import { envError } from "@/lib/env";
 
 // Only bundled in development; the import is removed from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
+const DevShell = import.meta.env.DEV ? lazy(() => import("@/dev/DevShell")) : null;
 
 export function App() {
   if (envError) return <ConfigurationNeeded message={envError} />;
 
   return (
     <Providers>
-      <BrowserRouter>
+      {/* Opt in to v7 behaviour now; it silences the upgrade warnings. */}
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <Routes>
             <Route element={<PublicOnly />}>
@@ -32,10 +36,12 @@ export function App() {
             </Route>
 
             <Route element={<RequireAuth />}>
-              {/* Placeholder pages until the app shell (step 4) and screens (steps 5-8) land. */}
-              <Route path="/tickets/*" element={<TemporaryHome label="My tickets" />} />
-              <Route element={<RequireAdmin />}>
-                <Route path="/admin/tickets/*" element={<TemporaryHome label="All tickets" />} />
+              <Route element={<AppShell />}>
+                {/* "/*" keeps the list mounted under /tickets/:id; the detail panel opens over it. */}
+                <Route path="/tickets/*" element={<MyTicketsPage />} />
+                <Route element={<RequireAdmin />}>
+                  <Route path="/admin/tickets/*" element={<AllTicketsPage />} />
+                </Route>
               </Route>
             </Route>
 
@@ -48,6 +54,19 @@ export function App() {
                   </Suspense>
                 }
               />
+            )}
+            {DevShell && (
+              <Route
+                element={
+                  <Suspense>
+                    <DevShell />
+                  </Suspense>
+                }
+              >
+                <Route element={<AppShell />}>
+                  <Route path="/_shell" element={<MyTicketsPage />} />
+                </Route>
+              </Route>
             )}
             <Route path="*" element={<Navigate to="/tickets" replace />} />
           </Routes>

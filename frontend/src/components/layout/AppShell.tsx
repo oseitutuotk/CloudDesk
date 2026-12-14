@@ -1,0 +1,38 @@
+import { useState } from "react";
+import { Outlet } from "react-router-dom";
+import { Sheet } from "@/components/ui/Dialog";
+import { CreateTicketProvider } from "@/features/tickets/CreateTicketProvider";
+import { useLocalStorageState } from "@/hooks/useLocalStorageState";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
+
+/**
+ * Signed-in layout. The sidebar is sticky on desktop and an off-canvas drawer
+ * below the md breakpoint (768px). The page itself scrolls (not an inner div),
+ * so the list keeps its scroll position while the detail panel is open.
+ */
+export function AppShell() {
+  const [collapsed, setCollapsed] = useLocalStorageState("clouddesk.sidebar.collapsed", false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  return (
+    <CreateTicketProvider>
+      <div className="flex min-h-dvh">
+        <div className="sticky top-0 hidden h-dvh shrink-0 md:block">
+          <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} />
+        </div>
+
+        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title="Menu" className="w-sidebar md:hidden">
+          <Sidebar collapsed={false} onNavigate={() => setDrawerOpen(false)} className="border-r-0" />
+        </Sheet>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar onOpenMenu={() => setDrawerOpen(true)} />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </CreateTicketProvider>
+  );
+}

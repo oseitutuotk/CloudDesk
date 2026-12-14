@@ -1,0 +1,72 @@
+import { ChevronRight, Menu, Plus } from "lucide-react";
+import { Fragment } from "react";
+import { Link, matchPath, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/Button";
+import { useCreateTicket } from "@/features/tickets/CreateTicketProvider";
+import { ticketKey } from "@/features/tickets/ticketKey";
+import { AccountMenu } from "./AccountMenu";
+
+interface Crumb {
+  label: string;
+  to?: string;
+}
+
+/** Breadcrumb from the URL, e.g. "All tickets / #3F2A9C" while a ticket is open. */
+function useBreadcrumb(): Crumb[] {
+  const { pathname, search } = useLocation();
+  const admin = pathname.startsWith("/admin");
+  const root: Crumb = admin
+    ? { label: "All tickets", to: `/admin/tickets${search}` }
+    : { label: "My tickets", to: `/tickets${search}` };
+
+  const detail = matchPath("/tickets/:id", pathname) ?? matchPath("/admin/tickets/:id", pathname);
+  if (detail?.params.id) return [root, { label: ticketKey(detail.params.id) }];
+  return [{ label: root.label }];
+}
+
+export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const crumbs = useBreadcrumb();
+  const { open: openCreate } = useCreateTicket();
+
+  return (
+    <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-6">
+      <Button variant="ghost" size="icon" aria-label="Open menu" onClick={onOpenMenu} className="md:hidden">
+        <Menu size={18} />
+      </Button>
+
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+        <ol className="flex items-center gap-1.5 text-base">
+          {crumbs.map((crumb, i) => {
+            const last = i === crumbs.length - 1;
+            return (
+              <Fragment key={crumb.label}>
+                {i > 0 && <ChevronRight aria-hidden size={14} className="shrink-0 text-faint" />}
+                <li className="min-w-0 truncate">
+                  {crumb.to && !last ? (
+                    <Link to={crumb.to} className="rounded-[2px] text-muted hover:text-ink">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span aria-current={last ? "page" : undefined} className="font-medium text-ink">
+                      {crumb.label}
+                    </span>
+                  )}
+                </li>
+              </Fragment>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className="flex items-center gap-3">
+        <Button variant="primary" icon={<Plus size={16} />} onClick={openCreate} className="max-sm:hidden">
+          Create
+        </Button>
+        <Button variant="primary" size="icon" aria-label="Create ticket" onClick={openCreate} className="sm:hidden">
+          <Plus size={18} />
+        </Button>
+        <AccountMenu />
+      </div>
+    </header>
+  );
+}
