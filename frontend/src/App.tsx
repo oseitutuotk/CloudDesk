@@ -1,7 +1,22 @@
+import { lazy, Suspense } from "react";
+import { Providers } from "@/app/Providers";
 import { envError } from "@/lib/env";
 
-/** Temporary root. Routing and providers arrive with the auth and shell steps. */
+// Only bundled in development; the import is removed from production builds.
+const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
+
+/** Temporary root. Routing arrives with the auth step. */
 export function App() {
+  if (UiGallery && window.location.pathname === "/_ui") {
+    return (
+      <Providers>
+        <Suspense>
+          <UiGallery />
+        </Suspense>
+      </Providers>
+    );
+  }
+
   if (envError) {
     return (
       <main className="grid min-h-dvh place-items-center p-6">

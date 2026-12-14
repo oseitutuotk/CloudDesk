@@ -5,6 +5,7 @@
 
 # dotenv files
 .env
+.env.local
 
 # User-specific files
 *.rsuser
@@ -491,3 +492,5 @@ $RECYCLE.BIN/
 
 #Osei's files
 CloudDeskFixes.md
+frontend.md
+CloudDesk.Api.http

@@ -61,6 +61,28 @@
 
   /* Motion (section 9) */
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /*
+   * Dropdowns, selects and tooltips: fade + 4px translate, 120ms.
+   * Radix sets data-state="open" / "closed" and waits for the closing
+   * animation to finish before unmounting, so plain CSS is enough here.
+   * --pop-y flips direction when the popover opens above its trigger.
+   */
+  --animate-pop-in: pop-in 120ms var(--ease-out-soft);
+  --animate-pop-out: pop-out 90ms ease-in forwards;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--pop-y, -4px));
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(var(--pop-y, -4px));
+    }
+  }
 }
 
 @layer base {
