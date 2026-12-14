@@ -3,17 +3,17 @@ using CloudDesk.Api.Models;
 
 namespace CloudDesk.Api.Dtos;
 
-public class CreateTicketRequest
+public sealed record CreateTicketRequest
 {
-    [Required, StringLength(100, MinimumLength = 3)]
-     public string Title { get; set; } = string.Empty;
+    [Required, StringLength(120)]
+    public required string Title { get; init; }
 
-    [Required, StringLength(2000, MinimumLength = 10 )]
-    public string Description { get; set;} = string.Empty;
-
-    [Required]
-    public TicketCategory? Category { get; set; }
+    [Required, StringLength(5000)]
+    public required string Description { get; init; }
 
     [Required]
-    public TicketPriority? Priority { get; set; }
+    public required TicketCategory? Category { get; init; }
+
+    [Required]
+    public required TicketPriority? Priority { get; init; }
 }
