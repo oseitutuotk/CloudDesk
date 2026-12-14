@@ -27,6 +27,7 @@ public class TicketServiceTests
 
         Assert.Equal(TicketStatus.Open, result.Status);
         Assert.Equal("user-1@example.com", result.CreatedByEmail);
+        Assert.NotEmpty(result.AllowedTransitions);
         Assert.Single(result.StatusHistory);
         Assert.Equal(TicketStatus.Open, result.StatusHistory[0].Status);
         Assert.Equal("user-1", result.StatusHistory[0].ChangedBy);
@@ -80,8 +81,7 @@ public class TicketServiceTests
     [Fact]
     public void CreateTicketRequest_IsInvalid_WhenCategoryIsMissing()
     {
-        var request = ValidRequest();
-        request.Category = null;
+        var request = ValidRequest() with { Category = null };
         var results = new List<ValidationResult>();
 
         var isValid = Validator.TryValidateObject(
@@ -103,6 +103,7 @@ public async Task UpdateStatusAsync_ValidTransition_UpdatesStatusAndAddsHistory(
     Assert.Equal(TicketStatus.InProgress, updated.Status);
     Assert.Equal(2, updated.StatusHistory.Count);
     Assert.Equal("admin-1", updated.StatusHistory[1].ChangedBy);
+    Assert.Equal("admin@example.com", updated.StatusHistory[1].ChangedByEmail);
 }
 
 [Fact]

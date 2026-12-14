@@ -13,6 +13,8 @@ public class TestUserStartupFilter : IStartupFilter
                 var claims = new List<Claim> { new("sub", sub!) };
                 if (ctx.Request.Headers.TryGetValue("X-Test-Groups", out var groups))
                     claims.Add(new Claim("cognito:groups", groups!));
+                if (ctx.Request.Headers.TryGetValue("X-Test-Email", out var email))
+                    claims.Add(new Claim("email", email!));
                 ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
             }
             await nxt();

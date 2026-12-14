@@ -4,15 +4,16 @@ using System.Text.Json;
 
 public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private HttpClient Client(string? sub = null, string? groups = null)
+    private HttpClient Client(string? sub = null, string? groups = null, string? email = null)
     {
         var c = factory.CreateClient();
         if (sub is not null) c.DefaultRequestHeaders.Add("X-Test-Sub", sub);
         if (groups is not null) c.DefaultRequestHeaders.Add("X-Test-Groups", groups);
+        if (email is not null) c.DefaultRequestHeaders.Add("X-Test-Email", email);
         return c;
     }
 
-    private async Task<string> CreateTicket(HttpClient c)
+    private async Task<JsonElement> CreateTicket(HttpClient c)
     {
         var res = await c.PostAsJsonAsync("/api/tickets", new
         {
@@ -22,7 +23,7 @@ public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             priority = "Low"
         });
         res.EnsureSuccessStatusCode();
-        return (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        return await res.Content.ReadFromJsonAsync<JsonElement>();
     }
 
     [Fact]
@@ -36,7 +37,7 @@ public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task OtherUsersTicket_Returns404()
     {
-        var id = await CreateTicket(Client("u1"));
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
         Assert.Equal(HttpStatusCode.NotFound, (await Client("u2").GetAsync($"/api/tickets/{id}")).StatusCode);
     }
 
@@ -48,9 +49,54 @@ public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Admin_InvalidTransition_Returns409()
     {
-        var id = await CreateTicket(Client("u1"));
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
         var res = await Client("a1", "[admin]").PatchAsJsonAsync(
             $"/api/admin/tickets/{id}/status", new { status = "Open" });
         Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_CanGetAnotherUsersTicket()
+    {
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
+
+        var res = await Client("a1", "[admin]").GetAsync($"/api/admin/tickets/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task NormalUser_CannotGetAdminTicketById()
+    {
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
+
+        var res = await Client("u2").GetAsync($"/api/admin/tickets/{id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateTicket_CarriesRequesterEmailAndAllowedTransitions()
+    {
+        var created = await CreateTicket(Client("u1", email: "u1@example.com"));
+
+        Assert.Equal("u1@example.com", created.GetProperty("createdByEmail").GetString());
+        Assert.True(created.GetProperty("allowedTransitions").GetArrayLength() > 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(121)]
+    public async Task CreateTicket_InvalidTitle_Returns400(int titleLength)
+    {
+        var res = await Client("u1").PostAsJsonAsync("/api/tickets", new
+        {
+            title = new string('A', titleLength),
+            description = "Test description",
+            category = "TechnicalSupport",
+            priority = "Low"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
 }
