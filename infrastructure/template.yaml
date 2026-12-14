@@ -41,6 +41,8 @@ Resources:
     Properties:
       UserPoolName: clouddesk-users
       UserPoolTier: ESSENTIALS
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
       UsernameAttributes:
         - email
       AutoVerifiedAttributes:
