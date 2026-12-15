@@ -2,6 +2,7 @@ import { ChevronRight, Menu, Plus } from "lucide-react";
 import { Fragment } from "react";
 import { Link, matchPath, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { useCreateTicket } from "@/features/tickets/CreateTicketProvider";
 import { ticketKey } from "@/features/tickets/ticketKey";
 import { AccountMenu } from "./AccountMenu";
@@ -59,9 +60,19 @@ export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
       </nav>
 
       <div className="flex items-center gap-3">
-        <Button variant="primary" icon={<Plus size={16} />} onClick={openCreate} className="max-sm:hidden">
-          Create
-        </Button>
+        <Tooltip
+          side="bottom"
+          content={
+            <span className="flex items-center gap-1.5">
+              Create ticket
+              <kbd className="rounded-[3px] bg-white/15 px-1 font-sans text-[11px]">C</kbd>
+            </span>
+          }
+        >
+          <Button variant="primary" icon={<Plus size={16} />} onClick={openCreate} className="max-sm:hidden">
+            Create
+          </Button>
+        </Tooltip>
         <Button variant="primary" size="icon" aria-label="Create ticket" onClick={openCreate} className="sm:hidden">
           <Plus size={18} />
         </Button>

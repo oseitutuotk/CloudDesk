@@ -24,7 +24,7 @@ interface ModalProps extends ContentEvents {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
   className?: string;
 }
@@ -48,10 +48,14 @@ export function Modal({
       <AnimatePresence>
         {open && (
           <RD.Portal forceMount>
-            {/* The overlay also centres and scrolls the dialog, so tall dialogs stay reachable. */}
+            {/*
+              The overlay also positions and scrolls the dialog. It sits near the top
+              rather than dead centre, so a growing textarea extends it downwards
+              instead of shifting the whole dialog up on every new line.
+            */}
             <RD.Overlay asChild forceMount>
               <motion.div
-                className={cn(overlayClasses, "z-50 grid place-items-center overflow-y-auto p-4 sm:p-6")}
+                className={cn(overlayClasses, "z-50 grid items-start justify-items-center overflow-y-auto p-4 sm:px-6 sm:pb-6 sm:pt-[10vh]")}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -73,7 +77,7 @@ export function Modal({
                       className,
                     )}
                   >
-                    <header className="flex items-start justify-between gap-4 py-3 pl-5 pr-3">
+                    <header className="flex items-start justify-between gap-4 pb-4 pl-5 pr-3 pt-3">
                       <div className="pt-1">
                         <RD.Title className="text-md font-semibold">{title}</RD.Title>
                         {description && (
@@ -88,7 +92,7 @@ export function Modal({
                         </Button>
                       </RD.Close>
                     </header>
-                    <div className="px-5 pb-5">{children}</div>
+                    {children && <div className="px-5 pb-5">{children}</div>}
                     {footer && (
                       <footer className="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
                         {footer}

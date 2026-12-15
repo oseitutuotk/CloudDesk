@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { meQueryKey } from "@/api/me";
 import { ticketKeys } from "@/api/tickets";
@@ -9,7 +9,7 @@ import { demoTickets } from "./demoTickets";
 /**
  * Development only (/_shell): fills the query cache with a fake admin and
  * sample tickets so screens can be reviewed without signing in.
- * /_shell?demo=empty shows the empty state.
+ * /_shell?demo=empty shows the empty state; ?demo=create presses "C".
  */
 export default function DevShell() {
   const queryClient = useQueryClient();
@@ -21,5 +21,10 @@ export default function DevShell() {
     // Never refetch here: there is no session, so a real request would 401.
     queryClient.setQueryDefaults(ticketKeys.mine(), { staleTime: Infinity });
   });
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("demo") !== "create") return;
+    const timer = setTimeout(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "c" })), 300);
+    return () => clearTimeout(timer);
+  }, []);
   return <Outlet />;
 }

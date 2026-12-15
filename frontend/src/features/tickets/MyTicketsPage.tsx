@@ -46,7 +46,7 @@ function useListParams() {
 
 export function MyTicketsPage() {
   const query = useMyTickets();
-  const { open: openCreate } = useCreateTicket();
+  const { open: openCreate, highlightId } = useCreateTicket();
   const location = useLocation();
   const { status, sort, search, update } = useListParams();
   const tickets = useMemo(() => query.data ?? [], [query.data]);
@@ -130,7 +130,7 @@ export function MyTicketsPage() {
               />
             </div>
           ) : (
-            <TicketList tickets={visible} hrefFor={hrefFor} />
+            <TicketList tickets={visible} hrefFor={hrefFor} highlightId={highlightId} />
           )}
           {hasFilters && visible.length > 0 && (
             <p className="text-sm text-muted tabular" aria-live="polite">
