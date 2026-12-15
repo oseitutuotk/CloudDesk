@@ -22,7 +22,7 @@ export function AppShell() {
     <CreateTicketProvider>
       <div className="flex min-h-dvh">
         <div className="sticky top-0 hidden h-dvh shrink-0 md:block">
-          <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} />
+          <Sidebar collapsed={collapsed} />
         </div>
 
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title="Menu" className="w-sidebar md:hidden">
@@ -30,7 +30,11 @@ export function AppShell() {
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar onOpenMenu={() => setDrawerOpen(true)} />
+          <TopBar
+            onOpenMenu={() => setDrawerOpen(true)}
+            sidebarCollapsed={collapsed}
+            onToggleSidebar={() => setCollapsed((c) => !c)}
+          />
           <main className="flex-1">
             <ErrorBoundary resetKey={pathname}>
               <Outlet />

@@ -1,4 +1,4 @@
-import { ChevronRight, Menu, Plus } from "lucide-react";
+import { ChevronRight, Menu, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { Fragment } from "react";
 import { Link, matchPath, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
@@ -25,15 +25,35 @@ function useBreadcrumb(): Crumb[] {
   return [{ label: root.label }];
 }
 
-export function TopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
+interface TopBarProps {
+  /** Phones: opens the navigation drawer. */
+  onOpenMenu: () => void;
+  /** Desktop: whether the sidebar is the narrow icon rail, and the toggle for it. */
+  sidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
+}
+
+export function TopBar({ onOpenMenu, sidebarCollapsed, onToggleSidebar }: TopBarProps) {
   const crumbs = useBreadcrumb();
   const { open: openCreate } = useCreateTicket();
 
   return (
-    <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-3 border-b border-line bg-surface px-3 md:px-6">
+    <header className="sticky top-0 z-30 flex h-topbar shrink-0 items-center gap-2 border-b border-line bg-surface px-3 md:pr-6">
       <Button variant="ghost" size="icon" aria-label="Open menu" onClick={onOpenMenu} className="md:hidden">
         <Menu size={18} />
       </Button>
+      <Tooltip side="bottom" content={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!sidebarCollapsed}
+          onClick={onToggleSidebar}
+          className="text-muted max-md:hidden"
+        >
+          {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </Button>
+      </Tooltip>
 
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex items-center gap-1.5 text-base">

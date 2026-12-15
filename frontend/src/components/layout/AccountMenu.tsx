@@ -42,7 +42,7 @@ export function AccountMenu() {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem icon={<LogOut size={14} />} onSelect={() => void signOut()}>
+        <DropdownMenuItem tone="danger" icon={<LogOut size={14} />} onSelect={() => void signOut()}>
           Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -26,15 +26,32 @@ export const DropdownMenuContent = forwardRef<
 
 export const DropdownMenuItem = forwardRef<
   HTMLDivElement,
-  ComponentPropsWithoutRef<typeof RD.Item> & { icon?: ReactNode; tone?: "default" | "danger" }
+  ComponentPropsWithoutRef<typeof RD.Item> & {
+    icon?: ReactNode;
+    /** "danger": neutral at rest, red when highlighted (hover or arrow keys), e.g. Sign out. */
+    tone?: "default" | "danger";
+  }
 >(function DropdownMenuItem({ className, icon, tone = "default", children, ...props }, ref) {
   return (
     <RD.Item
       ref={ref}
-      className={cn(popoverItem, tone === "danger" && "text-danger", className)}
+      className={cn(
+        popoverItem,
+        tone === "danger" && "group data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger",
+        className,
+      )}
       {...props}
     >
-      {icon && <span className="grid w-4 shrink-0 place-items-center text-muted">{icon}</span>}
+      {icon && (
+        <span
+          className={cn(
+            "grid w-4 shrink-0 place-items-center text-muted",
+            tone === "danger" && "group-data-[highlighted]:text-danger",
+          )}
+        >
+          {icon}
+        </span>
+      )}
       {children}
     </RD.Item>
   );
