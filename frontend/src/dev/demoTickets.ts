@@ -1,4 +1,29 @@
-import type { Ticket, TicketCategory, TicketPriority, TicketStatus } from "@/api/types";
+import type { StatusHistoryEntry, Ticket, TicketCategory, TicketPriority, TicketStatus } from "@/api/types";
+
+const PATH: TicketStatus[] = ["Open", "InProgress", "Resolved", "Closed"];
+const REQUESTER = "ama.mensah@example.com";
+const AGENT = "kofi.boateng@example.com";
+
+/** Status changes spread evenly between creation and the last update. */
+function historyFor(status: TicketStatus, created: number, updated: number, i: number): StatusHistoryEntry[] {
+  const steps = PATH.slice(0, PATH.indexOf(status) + 1);
+  return steps.map((s, step) => ({
+    status: s,
+    changedAt: new Date(steps.length === 1 ? created : created + ((updated - created) * step) / (steps.length - 1)).toISOString(),
+    changedBy: "dev",
+    // Older tickets predate the email field: show one without an actor.
+    changedByEmail: step === 0 ? REQUESTER : i === 7 ? null : AGENT,
+  }));
+}
+
+const DESCRIPTION = `Since this morning the VPN drops roughly every 20 minutes while I'm in the office. It reconnects on its own after a minute or two, but any open remote sessions are lost.
+
+Steps:
+1. Connect to the VPN from the office Wi-Fi
+2. Leave a remote desktop session open
+3. Wait about 20 minutes
+
+At home on the same laptop it stays connected all day.`;
 
 /** Sample data for the /_shell preview only. */
 const rows: [string, TicketStatus, TicketPriority, TicketCategory, number, number][] = [
@@ -17,19 +42,21 @@ const hex = (n: number) => n.toString(16).padStart(2, "0");
 
 export function demoTickets(now = Date.now()): Ticket[] {
   return rows.map(([title, status, priority, category, createdMinsAgo, updatedMinsAgo], i) => {
-    const createdAt = new Date(now - createdMinsAgo * 60_000).toISOString();
-    const updatedAt = new Date(now - updatedMinsAgo * 60_000).toISOString();
+    const created = now - createdMinsAgo * 60_000;
+    const updated = now - updatedMinsAgo * 60_000;
+    const createdAt = new Date(created).toISOString();
+    const updatedAt = new Date(updated).toISOString();
     return {
       id: `${hex(0x3f + i * 23)}${hex(0xa2 + i * 7)}9c1e-4b7d-4c2a-9f10-${String(i).padStart(12, "0")}`,
       title,
-      description: "Sample description.",
+      description: i === 0 ? DESCRIPTION : "Sample description for the preview.",
       category,
       priority,
       status,
       createdAt,
       updatedAt,
-      statusHistory: [{ status: "Open", changedAt: createdAt, changedBy: "dev", changedByEmail: "ama.mensah@example.com" }],
-      createdByEmail: "ama.mensah@example.com",
+      statusHistory: historyFor(status, created, updated, i),
+      createdByEmail: REQUESTER,
       allowedTransitions: [],
     };
   });

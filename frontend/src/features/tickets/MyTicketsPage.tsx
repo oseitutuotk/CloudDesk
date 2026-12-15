@@ -1,6 +1,6 @@
 import { Inbox, Plus, SearchX } from "lucide-react";
 import { useMemo } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { TICKET_STATUSES, type Ticket, type TicketStatus } from "@/api/types";
 import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +11,7 @@ import { apiErrorMessage } from "@/lib/errors";
 import { parseApiDate } from "@/lib/dates";
 import { useCreateTicket } from "./CreateTicketProvider";
 import { TicketFilters, type SortKey } from "./TicketFilters";
+import { TicketDetailPanel } from "./TicketDetailPanel";
 import { TicketList, TicketTableSkeleton } from "./TicketTable";
 import { ticketKey } from "./ticketKey";
 import { useMyTickets } from "./useMyTickets";
@@ -71,7 +72,12 @@ export function MyTicketsPage() {
       .sort((a, b) => parseApiDate(b[field]).getTime() - parseApiDate(a[field]).getTime());
   }, [tickets, status, search, sort]);
 
-  const hrefFor = (t: Ticket) => `/tickets/${t.id}${location.search}`;
+  // This page is mounted at "/tickets/*": the part after it ("*") is the open ticket's id.
+  const navigate = useNavigate();
+  const openId = useParams()["*"] || null;
+  const basePath = openId ? location.pathname.slice(0, -(openId.length + 1)) : location.pathname.replace(/\/$/, "");
+  const hrefFor = (t: Ticket) => `${basePath}/${t.id}${location.search}`;
+  const closePanel = () => navigate({ pathname: basePath, search: location.search });
   const hasFilters = Boolean(status || search);
 
   return (
@@ -139,6 +145,13 @@ export function MyTicketsPage() {
           )}
         </>
       )}
+
+      <TicketDetailPanel
+        ticketId={openId}
+        mode="user"
+        linkFor={(id) => `/tickets/${id}`}
+        onClose={closePanel}
+      />
     </PageContainer>
   );
 }

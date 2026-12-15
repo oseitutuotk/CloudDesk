@@ -33,3 +33,13 @@ export function formatRelative(value: string, now: number = Date.now()): string 
   if (days < 7) return `${days}d ago`;
   return date.getFullYear() === new Date(now).getFullYear() ? dayMonth.format(date) : dayMonthYear.format(date);
 }
+
+/** Compact length of time: "under a minute", "45m", "3h", "2d". */
+export function formatDuration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "under a minute";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}

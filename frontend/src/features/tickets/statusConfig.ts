@@ -12,6 +12,8 @@ export interface StatusStyle {
   dot: string;
   /** Segment colour on the activity timeline rail */
   rail: string;
+  /** Outline for the hollow "now" marker on the rail */
+  ring: string;
 }
 
 export const statusConfig: Record<TicketStatus, StatusStyle> = {
@@ -20,23 +22,27 @@ export const statusConfig: Record<TicketStatus, StatusStyle> = {
     lozenge: "bg-blue-50 text-blue-700",
     dot: "bg-blue-500",
     rail: "bg-blue-300",
+    ring: "border-blue-500",
   },
   InProgress: {
     label: "In progress",
     lozenge: "bg-amber-50 text-amber-700",
     dot: "bg-amber-500",
     rail: "bg-amber-300",
+    ring: "border-amber-500",
   },
   Resolved: {
     label: "Resolved",
     lozenge: "bg-green-50 text-green-700",
     dot: "bg-green-500",
     rail: "bg-green-300",
+    ring: "border-green-500",
   },
   Closed: {
     label: "Closed",
     lozenge: "bg-gray-100 text-gray-600",
     dot: "bg-gray-400",
     rail: "bg-gray-300",
+    ring: "border-gray-500",
   },
 };
