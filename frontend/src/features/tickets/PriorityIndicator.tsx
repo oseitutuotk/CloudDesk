@@ -15,7 +15,7 @@ export function PriorityIndicator({
   priority: TicketPriority;
   className?: string;
 }) {
-  const { label, level } = priorityConfig[priority];
+  const { label, level, bar: barColour } = priorityConfig[priority];
   return (
     <span className={cn("inline-flex items-center gap-2 text-sm text-ink", className)}>
       <svg aria-hidden width="14" height="12" viewBox="0 0 14 12" className="shrink-0">
@@ -27,7 +27,7 @@ export function PriorityIndicator({
             width="3"
             height={bar.h}
             rx="1"
-            className={i < level ? "fill-gray-700" : "fill-gray-300"}
+            className={i < level ? barColour : "fill-gray-200"}
           />
         ))}
       </svg>
