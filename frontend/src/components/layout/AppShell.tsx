@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sheet } from "@/components/ui/Dialog";
@@ -26,7 +26,7 @@ export function AppShell() {
         </div>
 
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title="Menu" className="w-sidebar md:hidden">
-          <Sidebar collapsed={false} onNavigate={() => setDrawerOpen(false)} className="border-r-0" />
+          <Sidebar collapsed={false} onNavigate={() => setDrawerOpen(false)} className="shadow-none" />
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -37,7 +37,10 @@ export function AppShell() {
           />
           <main className="flex-1">
             <ErrorBoundary resetKey={pathname}>
-              <Outlet />
+              {/* The sidebar and top bar stay on screen while a page's code downloads. */}
+              <Suspense fallback={null}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </main>
         </div>

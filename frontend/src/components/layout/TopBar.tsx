@@ -15,7 +15,8 @@ interface Crumb {
 /** Breadcrumb from the URL, e.g. "All tickets / #3F2A9C" while a ticket is open. */
 function useBreadcrumb(): Crumb[] {
   const { pathname, search } = useLocation();
-  const admin = pathname.startsWith("/admin");
+  // "/admin/..." in the app; also matches the dev preview's "/_shell/admin".
+  const admin = /(^|\/)admin(\/|$)/.test(pathname);
   const root: Crumb = admin
     ? { label: "All tickets", to: `/admin/tickets${search}` }
     : { label: "My tickets", to: `/tickets${search}` };
