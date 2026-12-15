@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Sheet } from "@/components/ui/Dialog";
 import { CreateTicketProvider } from "@/features/tickets/CreateTicketProvider";
 import { useLocalStorageState } from "@/hooks/useLocalStorageState";
@@ -14,6 +15,8 @@ import { TopBar } from "./TopBar";
 export function AppShell() {
   const [collapsed, setCollapsed] = useLocalStorageState("clouddesk.sidebar.collapsed", false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Navigating (or pressing Back) clears a crashed page.
+  const { pathname } = useLocation();
 
   return (
     <CreateTicketProvider>
@@ -29,7 +32,9 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onOpenMenu={() => setDrawerOpen(true)} />
           <main className="flex-1">
-            <Outlet />
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
           </main>
         </div>
       </div>

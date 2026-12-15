@@ -65,6 +65,7 @@ export function App() {
               >
                 <Route element={<AppShell />}>
                   <Route path="/_shell/*" element={<MyTicketsPage />} />
+                  <Route path="/_shell/admin/*" element={<AllTicketsPage />} />
                 </Route>
               </Route>
             )}

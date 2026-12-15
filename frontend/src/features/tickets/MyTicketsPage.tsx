@@ -1,7 +1,7 @@
 import { Inbox, Plus, SearchX } from "lucide-react";
 import { useMemo } from "react";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { TICKET_STATUSES, type Ticket, type TicketStatus } from "@/api/types";
+import { useSearchParams } from "react-router-dom";
+import { TICKET_STATUSES, type TicketStatus } from "@/api/types";
 import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,6 +15,7 @@ import { TicketDetailPanel } from "./TicketDetailPanel";
 import { TicketList, TicketTableSkeleton } from "./TicketTable";
 import { ticketKey } from "./ticketKey";
 import { useMyTickets } from "./useMyTickets";
+import { usePanelRoute } from "./usePanelRoute";
 
 /*
  * Filters live in the URL (?q=&status=&sort=) so refresh, back/forward and
@@ -48,7 +49,6 @@ function useListParams() {
 export function MyTicketsPage() {
   const query = useMyTickets();
   const { open: openCreate, highlightId } = useCreateTicket();
-  const location = useLocation();
   const { status, sort, search, update } = useListParams();
   const tickets = useMemo(() => query.data ?? [], [query.data]);
 
@@ -72,12 +72,7 @@ export function MyTicketsPage() {
       .sort((a, b) => parseApiDate(b[field]).getTime() - parseApiDate(a[field]).getTime());
   }, [tickets, status, search, sort]);
 
-  // This page is mounted at "/tickets/*": the part after it ("*") is the open ticket's id.
-  const navigate = useNavigate();
-  const openId = useParams()["*"] || null;
-  const basePath = openId ? location.pathname.slice(0, -(openId.length + 1)) : location.pathname.replace(/\/$/, "");
-  const hrefFor = (t: Ticket) => `${basePath}/${t.id}${location.search}`;
-  const closePanel = () => navigate({ pathname: basePath, search: location.search });
+  const panel = usePanelRoute();
   const hasFilters = Boolean(status || search);
 
   return (
@@ -136,7 +131,7 @@ export function MyTicketsPage() {
               />
             </div>
           ) : (
-            <TicketList tickets={visible} hrefFor={hrefFor} highlightId={highlightId} />
+            <TicketList tickets={visible} hrefFor={(t) => panel.hrefFor(t.id)} highlightId={highlightId} />
           )}
           {hasFilters && visible.length > 0 && (
             <p className="text-sm text-muted tabular" aria-live="polite">
@@ -147,10 +142,10 @@ export function MyTicketsPage() {
       )}
 
       <TicketDetailPanel
-        ticketId={openId}
+        ticketId={panel.openId}
         mode="user"
         linkFor={(id) => `/tickets/${id}`}
-        onClose={closePanel}
+        onClose={panel.close}
       />
     </PageContainer>
   );

@@ -44,11 +44,22 @@ export function setApiHandlers(next: ApiHandlers) {
   handlers = next;
 }
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH";
   body?: unknown;
   query?: Record<string, string | number | undefined | null>;
   signal?: AbortSignal;
+}
+
+type DevApi = (path: string, options: RequestOptions) => Promise<unknown>;
+let devApi: DevApi | null = null;
+
+/**
+ * Development only: the /_shell preview answers requests with sample data
+ * instead of calling the backend. Production builds drop this branch.
+ */
+export function setDevApi(next: DevApi | null) {
+  if (import.meta.env.DEV) devApi = next;
 }
 
 async function getIdToken(): Promise<string | undefined> {
@@ -83,6 +94,8 @@ async function parseError(res: Response): Promise<ApiError> {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (import.meta.env.DEV && devApi) return (await devApi(path, options)) as T;
+
   const { method = "GET", body, query, signal } = options;
 
   const token = await getIdToken();

@@ -61,3 +61,60 @@ export function demoTickets(now = Date.now()): Ticket[] {
     };
   });
 }
+
+const REQUESTERS = [
+  "yaw.asante@example.com",
+  "efua.owusu@example.com",
+  "kwame.darko-addo@example.com",
+  null,
+  "abena.frimpong@example.com",
+];
+const EXTRA_TITLES = [
+  "Monitor flickers when docked",
+  "Shared mailbox missing from Outlook",
+  "Cannot install the new expenses app",
+  "Wi-Fi in meeting room B keeps dropping",
+  "Account locked after password change",
+  "Teams calls have no audio on headset",
+  "Request a second monitor",
+  "Spreadsheet macros blocked by security settings",
+  "Onboarding laptop for a new starter",
+  "Keyboard shortcuts stopped working in the CRM",
+  "Can't see last month's invoices",
+  "Calendar invites arrive an hour late",
+  "Need access to the analytics dashboard",
+  "Phone not syncing work email",
+  "Scanner saves files as blank pages",
+  "Password manager extension won't load",
+  "VPN asks for credentials twice",
+];
+
+/** Sample data for the /_shell/admin preview: tickets from several people, enough for a few pages. */
+export function adminDemoTickets(now = Date.now()): Ticket[] {
+  const statuses: TicketStatus[] = ["Open", "Open", "InProgress", "Resolved", "Open", "Closed"];
+  const priorities: TicketPriority[] = ["Medium", "High", "Low"];
+  const categories: TicketCategory[] = ["TechnicalSupport", "AccountIssues", "SoftwareIssues", "GeneralEnquiry"];
+  const extra = EXTRA_TITLES.map((title, j): Ticket => {
+    const i = j + rows.length;
+    const status = statuses[j % statuses.length]!;
+    const created = now - (60 + j * 137) * 60_000;
+    const updated = created + (j % 3) * 45 * 60_000;
+    const requester = REQUESTERS[j % REQUESTERS.length] ?? null;
+    return {
+      id: `${hex(0x10 + j * 11)}${hex(0x40 + j * 5)}7d2a-1c3e-4f5a-8b6c-${String(i).padStart(12, "0")}`,
+      title,
+      description: "Sample description for the preview.",
+      category: categories[j % categories.length]!,
+      priority: priorities[j % priorities.length]!,
+      status,
+      createdAt: new Date(created).toISOString(),
+      updatedAt: new Date(updated).toISOString(),
+      statusHistory: historyFor(status, created, updated, i).map((h, step) =>
+        step === 0 ? { ...h, changedByEmail: requester } : h,
+      ),
+      createdByEmail: requester,
+      allowedTransitions: [],
+    };
+  });
+  return [...demoTickets(now), ...extra];
+}
