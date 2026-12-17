@@ -1,11 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { confirmResetPassword, resetPassword, signIn } from "aws-amplify/auth";
+import { confirmResetPassword, resetPassword } from "aws-amplify/auth";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useAuth } from "@/auth/AuthProvider";
 import type { ReturnState } from "@/auth/RequireAuth";
 import { Button } from "@/components/ui/Button";
 import { CodeInput } from "@/components/ui/CodeInput";
@@ -67,7 +66,6 @@ function RequestStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<RequestValues>({
     resolver: zodResolver(requestSchema),
-    mode: "onTouched",
     defaultValues: { email: defaultEmail },
   });
   const { errors, isSubmitting } = form.formState;
@@ -96,7 +94,6 @@ function RequestStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (
 }
 
 function ConfirmStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
-  const { refresh } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
@@ -105,7 +102,6 @@ function ConfirmStep({ email, onChangeEmail }: { email: string; onChangeEmail: (
 
   const form = useForm<ConfirmValues>({
     resolver: zodResolver(confirmSchema),
-    mode: "onTouched",
     defaultValues: { code: "", newPassword: "" },
   });
   const { errors, isSubmitting, submitCount } = form.formState;
@@ -122,17 +118,7 @@ function ConfirmStep({ email, onChangeEmail }: { email: string; onChangeEmail: (
       return;
     }
 
-    // The password is changed; sign straight in with it.
-    try {
-      const { nextStep } = await signIn({ username: email, password: newPassword });
-      if (nextStep.signInStep === "DONE") {
-        toast.success("Password changed");
-        await refresh();
-        return;
-      }
-    } catch {
-      // Fall back to the sign-in screen below.
-    }
+    // Back to sign in (email filled in), so the new password is used once straight away.
     toast.success("Password changed", { description: "Sign in with your new password." });
     navigate("/login", { replace: true, state: { ...(location.state as ReturnState | null), email } });
   };

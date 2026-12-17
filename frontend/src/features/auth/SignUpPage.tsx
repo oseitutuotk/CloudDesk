@@ -37,7 +37,6 @@ export function SignUpPage() {
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    mode: "onTouched",
     defaultValues: { email: state.email ?? "", password: "", confirmPassword: "" },
   });
   const { errors, isSubmitting, submitCount } = form.formState;

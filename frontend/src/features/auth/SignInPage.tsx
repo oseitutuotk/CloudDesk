@@ -30,7 +30,6 @@ export function SignInPage() {
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    mode: "onTouched", // validate a field when it loses focus, then as the user types
     defaultValues: { email: state.email ?? "", password: "" },
   });
   const { errors, isSubmitting } = form.formState;
@@ -93,7 +92,7 @@ export function SignInPage() {
       <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <FormAlert>{formError}</FormAlert>
         <Field label="Email" error={errors.email?.message}>
-          {(p) => <Input {...p} {...form.register("email")} type="email" autoComplete="username" autoFocus />}
+          {(p) => <Input {...p} {...form.register("email")} type="email" autoComplete="username" autoFocus={!state.email} />}
         </Field>
         <Field
           label="Password"
@@ -108,7 +107,10 @@ export function SignInPage() {
             </TextLink>
           }
         >
-          {(p) => <PasswordInput {...p} {...form.register("password")} autoComplete="current-password" />}
+          {(p) => (
+            // Coming back with the email filled in (e.g. after a password reset): start in the password box.
+            <PasswordInput {...p} {...form.register("password")} autoComplete="current-password" autoFocus={Boolean(state.email)} />
+          )}
         </Field>
         <Button type="submit" variant="primary" loading={isSubmitting} className="mt-2 w-full">
           Sign in

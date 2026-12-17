@@ -59,7 +59,6 @@ function NewPasswordForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    mode: "onTouched",
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
   const { errors, isSubmitting, submitCount } = form.formState;
