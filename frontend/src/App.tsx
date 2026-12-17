@@ -1,18 +1,28 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ComponentType } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Providers } from "@/app/Providers";
 import { AuthProvider } from "@/auth/AuthProvider";
-import { AppShell } from "@/components/layout/AppShell";
-import { AllTicketsPage } from "@/features/admin/AllTicketsPage";
-import { MyTicketsPage } from "@/features/tickets/MyTicketsPage";
 import { RequireAdmin } from "@/auth/RequireAdmin";
 import { PublicOnly, RequireAuth } from "@/auth/RequireAuth";
-import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage";
-import { NewPasswordPage } from "@/features/auth/NewPasswordPage";
-import { SignInPage } from "@/features/auth/SignInPage";
-import { SignUpPage } from "@/features/auth/SignUpPage";
-import { VerifyPage } from "@/features/auth/VerifyPage";
 import { envError } from "@/lib/env";
+
+/**
+ * Each page is downloaded the first time it's shown, so signed-out visitors
+ * never load the ticket screens and signed-in users never load sign-up.
+ * React.lazy expects a default export; this picks a named one instead.
+ */
+function lazyNamed<M, K extends keyof M>(load: () => Promise<M>, name: K) {
+  return lazy(async () => ({ default: (await load())[name] as ComponentType }));
+}
+
+const SignInPage = lazyNamed(() => import("@/features/auth/SignInPage"), "SignInPage");
+const SignUpPage = lazyNamed(() => import("@/features/auth/SignUpPage"), "SignUpPage");
+const VerifyPage = lazyNamed(() => import("@/features/auth/VerifyPage"), "VerifyPage");
+const ForgotPasswordPage = lazyNamed(() => import("@/features/auth/ForgotPasswordPage"), "ForgotPasswordPage");
+const NewPasswordPage = lazyNamed(() => import("@/features/auth/NewPasswordPage"), "NewPasswordPage");
+const AppShell = lazyNamed(() => import("@/components/layout/AppShell"), "AppShell");
+const MyTicketsPage = lazyNamed(() => import("@/features/tickets/MyTicketsPage"), "MyTicketsPage");
+const AllTicketsPage = lazyNamed(() => import("@/features/admin/AllTicketsPage"), "AllTicketsPage");
 
 // Only bundled in development; the import is removed from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
@@ -26,6 +36,9 @@ export function App() {
       {/* Opt in to v7 behaviour now; it silences the upgrade warnings. */}
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
+          {/* Shown only on the very first load of a page's code. Later navigations are
+              transitions (v7_startTransition), so the current screen stays up meanwhile. */}
+          <Suspense fallback={null}>
           <Routes>
             <Route element={<PublicOnly />}>
               <Route path="/login" element={<SignInPage />} />
@@ -71,6 +84,7 @@ export function App() {
             )}
             <Route path="*" element={<Navigate to="/tickets" replace />} />
           </Routes>
+          </Suspense>
         </AuthProvider>
       </BrowserRouter>
     </Providers>

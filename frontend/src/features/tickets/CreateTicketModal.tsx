@@ -63,7 +63,6 @@ export function CreateTicketModal({ open, onClose, onCreated }: CreateTicketModa
 
   const form = useForm<FormInput, unknown, FormValues>({
     resolver: zodResolver(schema),
-    mode: "onTouched",
     defaultValues: emptyValues,
   });
   const { errors } = form.formState;
