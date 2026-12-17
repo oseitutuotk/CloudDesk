@@ -84,6 +84,10 @@ function TicketTable({ tickets, hrefFor, showRequester, renderActions, highlight
                 >
                   {ticket.title}
                 </Link>
+                {/* No room for a Requester column below 1024px: show it under the title instead. */}
+                {showRequester && ticket.createdByEmail && (
+                  <span className="block truncate text-sm text-muted lg:hidden">{ticket.createdByEmail}</span>
+                )}
               </td>
               {showRequester && (
                 <td className={cn(td, "hidden text-sm text-muted lg:table-cell")}>
