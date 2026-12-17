@@ -16,7 +16,7 @@ const userNav: NavItem = { to: "/tickets", label: "My tickets", icon: Inbox };
 const adminNav: NavItem = { to: "/admin/tickets", label: "All tickets", icon: LayoutList };
 
 interface SidebarProps {
-  /** Icon rail (64px) instead of the full sidebar (240px). The toggle lives in the top bar. */
+  /** Icon rail (72px) instead of the full sidebar (240px). The toggle lives in the top bar. */
   collapsed: boolean;
   /** Called after a link is chosen, so the mobile drawer can close. */
   onNavigate?: () => void;
@@ -25,12 +25,15 @@ interface SidebarProps {
 
 /*
  * Every icon sits on the same vertical line in both states: the centre of
- * the 64px rail (32px from the left edge), which is also the logo's centre.
+ * the 72px rail (36px from the left edge), which is also the logo's centre.
  * Only the width changes when collapsing, and labels are clipped rather than
  * moved, so nothing jumps sideways.
  *
- *   logo:  20px padding + 24px mark       -> centre at 32px
- *   links: 12px list padding + 12px link padding + 16px icon -> centre at 32px
+ *   logo:  24px padding + 24px mark                            -> centre at 36px
+ *   links: 16px list padding + 11px link padding + 18px icon   -> centre at 36px
+ *
+ * Links are 40px pills, 2px apart. Collapsed, the pill is 40px wide too, so
+ * the selected item becomes a circle around its icon.
  *
  * Sizes here are exact pixels, not spacing classes, so the alignment holds
  * whatever the spacing unit is.
@@ -42,12 +45,12 @@ export function Sidebar({ collapsed, onNavigate, className }: SidebarProps) {
     <nav
       aria-label="Main"
       className={cn(
-        "flex h-full flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-150 ease-out",
+        "flex h-full flex-col overflow-hidden bg-surface shadow-[inset_-1px_0_0_var(--color-line)] transition-[width] duration-150 ease-out",
         collapsed ? "w-rail" : "w-sidebar",
         className,
       )}
     >
-      <div className="flex h-topbar shrink-0 items-center gap-[10px] px-[20px]">
+      <div className="flex h-topbar shrink-0 items-center gap-[10px] px-[24px]">
         <LogoMark size={24} />
         <span
           className={cn(
@@ -60,12 +63,12 @@ export function Sidebar({ collapsed, onNavigate, className }: SidebarProps) {
         </span>
       </div>
 
-      <ul className="flex flex-1 flex-col gap-[6px] px-[12px] py-[12px]">
+      <ul className="flex flex-1 flex-col gap-[2px] px-[16px] py-[16px]">
         <li>
           <SidebarLink item={userNav} collapsed={collapsed} onNavigate={onNavigate} />
         </li>
         {isPending ? (
-          <li className="flex h-[36px] items-center px-[12px]">
+          <li className="flex h-[40px] items-center px-[11px]">
             <Skeleton className={collapsed ? "size-4" : "h-3.5 w-24"} />
           </li>
         ) : (
@@ -99,12 +102,12 @@ function SidebarLink({
       // this link in a Tooltip, whose trigger merges classNames as strings and would
       // mangle a function. NavLink marks the current page with aria-current="page".
       className={cn(
-        "flex h-[36px] items-center gap-[10px] whitespace-nowrap rounded-control px-[12px] text-base text-muted transition-colors",
+        "flex h-[40px] items-center gap-[12px] whitespace-nowrap rounded-full px-[11px] text-base text-muted transition-colors",
         "hover:bg-hover hover:text-ink",
-        "aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent",
+        "aria-[current=page]:bg-accent/10 aria-[current=page]:font-medium aria-[current=page]:text-accent",
       )}
     >
-      <Icon aria-hidden size={16} className="shrink-0" />
+      <Icon aria-hidden size={18} className="shrink-0" />
       <span className={cn("transition-opacity duration-150", collapsed && "opacity-0")}>{item.label}</span>
     </NavLink>
   );
