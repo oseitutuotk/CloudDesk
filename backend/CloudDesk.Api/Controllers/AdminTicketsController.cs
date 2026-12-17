@@ -25,7 +25,7 @@ public class AdminTicketsController : ControllerBase
         [FromQuery] int limit = 20,
         [FromQuery] string? nextToken = null)
     {
-        limit = Math.Clamp(limit, 1, 100);
+        limit = Math.Clamp(limit, 1, 50);
         return Ok(await _service.GetAllAsync(status, limit, nextToken));
     }
 
