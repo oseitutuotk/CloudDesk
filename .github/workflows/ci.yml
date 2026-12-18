@@ -1,0 +1,112 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  AWS_REGION: eu-west-1
+  STACK_NAME: clouddesk-dev
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Backend tests
+        run: dotnet test backend/CloudDesk.Tests
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend install, typecheck, build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+        env:
+          VITE_API_URL: https://example.invalid
+          VITE_AWS_REGION: eu-west-1
+          VITE_COGNITO_USER_POOL_ID: placeholder
+          VITE_COGNITO_CLIENT_ID: placeholder
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy backend and infrastructure
+        working-directory: infrastructure
+        run: |
+          sam build
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --capabilities CAPABILITY_IAM
+
+      - name: Read stack outputs
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          {
+            echo "API_URL=$(out ApiUrl)"
+            echo "POOL_ID=$(out UserPoolId)"
+            echo "CLIENT_ID=$(out UserPoolClientId)"
+            echo "BUCKET=$(out FrontendBucketName)"
+            echo "DIST_ID=$(out FrontendDistributionId)"
+            echo "SITE_URL=$(out FrontendUrl)"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_API_URL: ${{ env.API_URL }}
+          VITE_AWS_REGION: ${{ env.AWS_REGION }}
+          VITE_COGNITO_USER_POOL_ID: ${{ env.POOL_ID }}
+          VITE_COGNITO_CLIENT_ID: ${{ env.CLIENT_ID }}
+
+      - name: Publish frontend
+        run: |
+          aws s3 sync frontend/dist/assets "s3://$BUCKET/assets" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 sync frontend/dist "s3://$BUCKET" --exclude "assets/*" --delete \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"
+
+      - name: Smoke test
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL")" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${API_URL%/}/api/me")" = "401"
