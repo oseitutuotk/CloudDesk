@@ -15,7 +15,7 @@ export interface TicketListProps {
   /** Detail URL for a ticket, keeping the current filters in the query string. */
   hrefFor: (ticket: Ticket) => string;
   showRequester?: boolean;
-  /** Per-row action menu (admin "Move to..."). */
+  /** Per-row "…" menu (admin "Move to...", or the requester's "Close ticket"). */
   renderActions?: (ticket: Ticket) => ReactNode;
   /** A just-created ticket gets a background highlight that fades out. */
   highlightId?: string | null;

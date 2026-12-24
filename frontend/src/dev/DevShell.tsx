@@ -11,7 +11,7 @@ import { createDevApi } from "./devApi";
 /**
  * Development only (/_shell): fills the query cache with a fake admin and
  * sample tickets so screens can be reviewed without signing in.
- * /_shell?demo=empty shows the empty state; ?demo=create presses "C";
+ * /_shell?demo=empty shows the empty state; ?demo=create presses "C"; ?demo=user signs in as a non-admin;
  * /_shell/<ticket id> opens the detail panel.
  * /_shell/admin is All tickets, served by a fake API (devApi.ts);
  * ?demo=conflict there makes status changes fail with a 409.
@@ -39,7 +39,11 @@ export default function DevShell() {
     };
   }, [devApi]);
   useState(() => {
-    const me: Me = { userId: "dev", email: "ama.mensah@example.com", groups: ["admin"], isAdmin: true };
+    // ?demo=user previews the requester's view (no admin nav or status menu).
+    const asUser = new URLSearchParams(window.location.search).get("demo") === "user";
+    const me: Me = asUser
+      ? { userId: "dev", email: "ama.mensah@example.com", groups: [], isAdmin: false }
+      : { userId: "dev", email: "ama.mensah@example.com", groups: ["admin"], isAdmin: true };
     queryClient.setQueryData(meQueryKey, me);
     const empty = new URLSearchParams(window.location.search).get("demo") === "empty";
     const tickets = empty ? [] : demoTickets();

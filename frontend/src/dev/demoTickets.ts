@@ -38,6 +38,14 @@ const rows: [string, TicketStatus, TicketPriority, TicketCategory, number, numbe
   ["Where do I submit expense receipts now?", "Closed", "Low", "GeneralEnquiry", 3000, 2900],
 ];
 
+/** Mock-only copy of the backend's TicketStatusRules transitions, for the preview data. */
+export const MOCK_RULES: Record<TicketStatus, TicketStatus[]> = {
+  Open: ["InProgress", "Closed"],
+  InProgress: ["Resolved", "Open"],
+  Resolved: ["Closed", "InProgress"],
+  Closed: [],
+};
+
 /** Mock-only copy of the backend's TicketStatusRules.RequesterCanClose, for the preview data. */
 export const mockRequesterCanClose = (status: TicketStatus) => status === "Open" || status === "Resolved";
 
@@ -60,7 +68,7 @@ export function demoTickets(now = Date.now()): Ticket[] {
       updatedAt,
       statusHistory: historyFor(status, created, updated, i),
       createdByEmail: REQUESTER,
-      allowedTransitions: [],
+      allowedTransitions: MOCK_RULES[status],
       requesterCanClose: mockRequesterCanClose(status),
     };
   });

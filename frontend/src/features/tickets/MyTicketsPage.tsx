@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Spinner } from "@/components/ui/Spinner";
+import { RowStatusMenu, StatusMenu } from "@/features/admin/StatusMenu";
+import { useMe } from "@/hooks/useMe";
 import { apiErrorMessage } from "@/lib/errors";
 import { parseApiDate } from "@/lib/dates";
+import { RowCloseMenu } from "./CloseTicket";
 import { useCreateTicket } from "./CreateTicketProvider";
 import { TicketFilters, type SortKey } from "./TicketFilters";
 import { TicketDetailPanel } from "./TicketDetailPanel";
@@ -48,6 +51,7 @@ function useListParams() {
 
 export function MyTicketsPage() {
   const query = useMyTickets();
+  const isAdmin = useMe().data?.isAdmin ?? false;
   const { open: openCreate, highlightId } = useCreateTicket();
   const { status, sort, search, update } = useListParams();
   const tickets = useMemo(() => query.data ?? [], [query.data]);
@@ -131,7 +135,13 @@ export function MyTicketsPage() {
               />
             </div>
           ) : (
-            <TicketList tickets={visible} hrefFor={(t) => panel.hrefFor(t.id)} highlightId={highlightId} />
+            <TicketList
+              tickets={visible}
+              hrefFor={(t) => panel.hrefFor(t.id)}
+              highlightId={highlightId}
+              // Admins get the full "Move to" menu; requesters can close their own ticket.
+              renderActions={(t) => (isAdmin ? <RowStatusMenu ticket={t} /> : <RowCloseMenu ticket={t} />)}
+            />
           )}
           {hasFilters && visible.length > 0 && (
             <p className="text-sm text-muted tabular" aria-live="polite">
@@ -146,6 +156,8 @@ export function MyTicketsPage() {
         mode="user"
         linkFor={(id) => `/tickets/${id}`}
         onClose={panel.close}
+        // Admins can move their own tickets here too, not just from All tickets.
+        renderStatus={isAdmin ? (t) => <StatusMenu ticket={t} /> : undefined}
       />
     </PageContainer>
   );

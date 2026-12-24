@@ -1,20 +1,13 @@
 import { ApiError, type RequestOptions } from "@/api/apiClient";
 import type { PagedResponse, Ticket, TicketStatus } from "@/api/types";
-import { adminDemoTickets, mockRequesterCanClose } from "./demoTickets";
+import { adminDemoTickets, MOCK_RULES, mockRequesterCanClose } from "./demoTickets";
 
 /*
  * Development only: a stand-in for the backend so /_shell/admin can be
- * reviewed without signing in. The transition table below copies the
+ * reviewed without signing in. MOCK_RULES (demoTickets.ts) copies the
  * backend's TicketStatusRules for the fake data; the real app never does
  * this and always uses the API's allowedTransitions.
  */
-const MOCK_RULES: Record<TicketStatus, TicketStatus[]> = {
-  Open: ["InProgress", "Closed"],
-  InProgress: ["Resolved", "Open"],
-  Resolved: ["Closed", "InProgress"],
-  Closed: [],
-};
-
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const notFound = () => new ApiError({ status: 404, title: "Not Found", detail: "Ticket was not found" });
 
