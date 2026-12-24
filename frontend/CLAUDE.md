@@ -4,7 +4,7 @@ This file guides building the CloudDesk web client. Read it fully before writing
 
 ## 1. Context
 
-CloudDesk is a support ticketing system. The backend is already deployed (including the requester email, admin get-by-id, `allowedTransitions` and validation additions described in section 3) and must not gain further features:
+CloudDesk is a support ticketing system. The backend is already deployed (including the requester email, admin get-by-id, `allowedTransitions` and validation additions described in section 3) and must not gain further features, except where a feature was explicitly approved and is listed here: `POST /api/tickets/{id}/close` (requester closes their own ticket). The backend:
 
 - ASP.NET Core Web API (.NET 10) on AWS Lambda behind an API Gateway HTTP API
 - Cognito user pool (email as username), JWT authorizer on every route, `admin` group for admins
@@ -45,6 +45,7 @@ Errors come back as ProblemDetails JSON (`title`, `status`, `detail`). Validatio
 | POST | `/api/tickets` | any | create ticket |
 | GET | `/api/tickets` | any | current user's tickets |
 | GET | `/api/tickets/{id}` | owner | 404 if missing or not owned |
+| POST | `/api/tickets/{id}/close` | owner | closes the ticket; only while Open or Resolved (409 otherwise); 404 if missing or not owned |
 | GET | `/api/admin/tickets/{id}` | admin | any user's ticket, 404 if missing |
 | GET | `/api/admin/tickets?status=&limit=&nextToken=` | admin | token pagination |
 | PATCH | `/api/admin/tickets/{id}/status` | admin | body `{ "status": "..." }`, 409 on invalid transition |
@@ -60,6 +61,7 @@ Errors come back as ProblemDetails JSON (`title`, `status`, `detail`). Validatio
   "updatedAt": "ISO 8601 UTC",
   "createdByEmail": "string or null (null for tickets created before this field existed; show nothing, not 'Unknown')",
   "allowedTransitions": ["statuses this ticket can move to now"],
+  "requesterCanClose": "boolean: whether the ticket's creator may close it now (Open or Resolved)",
   "history": [
     { "fromStatus": "enum or null", "toStatus": "enum", "changedAt": "ISO 8601 UTC", "changedByEmail": "string or null" }
   ]
@@ -105,7 +107,7 @@ Inspired by Jira and a clean modern helpdesk dashboard. Desktop first, fully usa
 **Top bar (right of sidebar, 56px):**
 - Left: page breadcrumb or title area
 - Right: primary "Create" button, then the avatar
-- **Avatar**: circle with the user's initials (from the email local part), neutral background. Click opens a dropdown with the full email, an "Admin" label when relevant, a divider, and "Sign out". Closes on outside click and Escape. No sign-out button anywhere else.
+- **Avatar**: circle with the user's initials (from the email local part), neutral background. Click opens a dropdown with the full email, an "Admin" label when relevant, a divider, and "Sign out". Closes on outside click and Escape. Sign out also appears at the bottom of the sidebar (red on hover). Both ask for confirmation first ("Sign out?"); an automatic sign-out after a 401 does not.
 
 **Page header:** title (for example "My tickets"), one short muted subtitle at most, and page-level actions on the right.
 
@@ -115,6 +117,7 @@ Inspired by Jira and a clean modern helpdesk dashboard. Desktop first, fully usa
 - Toolbar: client-side search by title (this list is loaded in full), status filter chips with counts (All, then one per status), sort by created or updated date
 - Table on desktop: Key (short id, monospace, for example `#A1B2C3`), Title, Status lozenge, Created, Updated
 - Card list on mobile with the same info
+- A "…" row menu: admins get "Move to..." (the ticket's `allowedTransitions`); requesters get "Close ticket" on rows where `requesterCanClose` is true (same confirmation as 6.3), and no menu otherwise
 - Row click opens the ticket detail panel (6.3). Rows have a clear hover background and pointer cursor; keyboard focus visible
 - Empty states:
   - No tickets at all: simple line illustration or icon, "No tickets yet", one sentence, "Create ticket" button
@@ -133,7 +136,7 @@ Opens as a right-side slide-over panel (about 640px wide) over the list, like Ji
 
 Two-column content:
 - **Main:** key and copy-link button, title, description (preserve line breaks), then an **Activity** section showing the status history as a vertical timeline (status change, who if available, relative time with exact time in a tooltip), newest first. Show `changedByEmail` as the actor; skip the actor when null
-- **Details sidebar:** Status (for admins a lozenge-style dropdown button listing only the ticket's `allowedTransitions`, disabled with a tooltip when the list is empty; for users a read-only lozenge), Requester (admin view only), Created, Updated
+- **Details sidebar:** Status (for admins a lozenge-style dropdown button listing only the ticket's `allowedTransitions`, disabled with a tooltip when the list is empty; for users a read-only lozenge, plus a "Close ticket" button when `requesterCanClose` is true, which asks "Close this ticket?" in a centred dialog before calling the close endpoint; admins get the status dropdown on their own tickets in My tickets too, instead of the Close button), Requester (admin view only), Created, Updated
 
 Data source: the user route (`/tickets/:id`) calls `GET /api/tickets/{id}`; the admin route (`/admin/tickets/:id`) calls `GET /api/admin/tickets/{id}`, so admins can open tickets they do not own.
 
@@ -146,7 +149,7 @@ Like Jira's create dialog: centered modal (about 560px), opened from the top bar
 
 - Fields: Title (required, max 120 characters, counter appears near the limit), Description (required, max 5000 characters, auto-growing textarea). The zod schema mirrors these limits; server validation errors still map to inline field errors
 - Autofocus Title. `Ctrl/Cmd + Enter` submits. Escape closes
-- If the form has content, closing asks "Discard this ticket?" first
+- If the form has content, closing asks "Discard your draft?" first (it discards the unsaved draft; saved tickets are closed, never deleted)
 - Footer: "Cancel" (secondary) and "Create" (primary, spinner while pending)
 - On success: close, toast "Ticket #A1B2C3 created" with a "View" action that opens the detail panel, and the new ticket appears at the top of My tickets with a brief highlight
 
