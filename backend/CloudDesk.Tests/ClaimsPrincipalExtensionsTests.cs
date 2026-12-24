@@ -14,6 +14,16 @@ public class ClaimsPrincipalExtensionsTests
     }
 
     [Fact]
+    public void DemoAdmin_IsAdminButNotRealAdmin()
+    {
+        var principal = CreatePrincipal("[demo-admin]");
+
+        Assert.True(principal.IsAdmin());
+        Assert.True(principal.IsDemoAdmin());
+        Assert.False(CreatePrincipal("[admin]").IsDemoAdmin());
+    }
+
+    [Fact]
     public void GetGroups_ReturnsTwoGroups_WhenAdminAndSupportClaimsArePresent()
     {
         var principal = CreatePrincipal("[admin support]");

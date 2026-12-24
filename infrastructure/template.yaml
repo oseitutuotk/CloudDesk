@@ -84,6 +84,13 @@ Resources:
       Description: CloudDesk administrators
       UserPoolId: !Ref UserPool
 
+  DemoAdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: demo-admin
+      Description: CloudDesk demo administrators
+      UserPoolId: !Ref UserPool
+
   TicketsTable:
     Type: AWS::DynamoDB::Table
     Properties:

@@ -26,12 +26,20 @@ public class AdminTicketsController : ControllerBase
         [FromQuery] string? nextToken = null)
     {
         limit = Math.Clamp(limit, 1, 50);
-        return Ok(await _service.GetAllAsync(status, limit, nextToken));
+        var response = await _service.GetAllAsync(status, limit, nextToken);
+        if (User.IsDemoAdmin())
+        {
+            response = response with { Items = response.Items.Select(MaskTicket).ToList() };
+        }
+        return Ok(response);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> Get(string id) =>
-        Ok(await _service.GetByIdForAdminAsync(id));
+    public async Task<IActionResult> Get(string id)
+    {
+        var ticket = await _service.GetByIdForAdminAsync(id);
+        return Ok(User.IsDemoAdmin() ? MaskTicket(ticket) : ticket);
+    }
 
     [HttpPatch("{id}/status")]
     public async Task<IActionResult> UpdateStatus(string id, UpdateStatusRequest request)
@@ -41,6 +49,21 @@ public class AdminTicketsController : ControllerBase
             id,
             request.Status,
             User.GetEmail());
-        return Ok(ticket);
+        return Ok(User.IsDemoAdmin() ? MaskTicket(ticket) : ticket);
     }
+
+    private static TicketResponse MaskTicket(TicketResponse ticket) =>
+        ticket with
+        {
+            CreatedByEmail = EmailMasker.Mask(ticket.CreatedByEmail),
+            StatusHistory = ticket.StatusHistory
+                .Select(entry => new StatusHistoryEntry
+                {
+                    Status = entry.Status,
+                    ChangedAt = entry.ChangedAt,
+                    ChangedBy = entry.ChangedBy,
+                    ChangedByEmail = EmailMasker.Mask(entry.ChangedByEmail)
+                })
+                .ToList()
+        };
 }

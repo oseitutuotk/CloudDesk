@@ -16,6 +16,15 @@ public static class ClaimsPrincipalExtensions
                 .Split([' ', ','], StringSplitOptions.RemoveEmptyEntries))
             .ToList();
 
-    public static bool IsAdmin(this ClaimsPrincipal user) =>
-        user.GetGroups().Contains("admin");
+    public static bool IsAdmin(this ClaimsPrincipal user)
+    {
+        var groups = user.GetGroups();
+        return groups.Contains("admin") || groups.Contains("demo-admin");
+    }
+
+    public static bool IsDemoAdmin(this ClaimsPrincipal user)
+    {
+        var groups = user.GetGroups();
+        return groups.Contains("demo-admin") && !groups.Contains("admin");
+    }
 }

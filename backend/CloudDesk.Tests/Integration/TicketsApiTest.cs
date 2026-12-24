@@ -66,6 +66,36 @@ public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task DemoAdmin_GetsMaskedRequesterAndHistoryEmails()
+    {
+        var requester = Client("u1", email: "requester@example.com");
+        var id = (await CreateTicket(requester)).GetProperty("id").GetString()!;
+
+        var res = await Client("demo1", "[demo-admin]").GetAsync($"/api/admin/tickets/{id}");
+
+        res.EnsureSuccessStatusCode();
+        var ticket = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("r***@example.com", ticket.GetProperty("createdByEmail").GetString());
+        Assert.Equal("r***@example.com",
+            ticket.GetProperty("statusHistory")[0].GetProperty("changedByEmail").GetString());
+    }
+
+    [Fact]
+    public async Task RealAdmin_GetsFullRequesterAndHistoryEmails()
+    {
+        var requester = Client("u1", email: "requester@example.com");
+        var id = (await CreateTicket(requester)).GetProperty("id").GetString()!;
+
+        var res = await Client("a1", "[admin]").GetAsync($"/api/admin/tickets/{id}");
+
+        res.EnsureSuccessStatusCode();
+        var ticket = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("requester@example.com", ticket.GetProperty("createdByEmail").GetString());
+        Assert.Equal("requester@example.com",
+            ticket.GetProperty("statusHistory")[0].GetProperty("changedByEmail").GetString());
+    }
+
+    [Fact]
     public async Task NormalUser_CannotGetAdminTicketById()
     {
         var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
