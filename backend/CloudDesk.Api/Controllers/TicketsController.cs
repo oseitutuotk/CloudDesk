@@ -41,6 +41,11 @@ public class TicketsController : ControllerBase
         return ticket is null ? NotFound() : Ok(ticket);
     }
 
+    /// <summary>The creator closes their own ticket. Only while Open or Resolved; 409 otherwise.</summary>
+    [HttpPost("{id}/close")]
+    public async Task<ActionResult<TicketResponse>> Close(string id) =>
+        Ok(await _service.CloseAsync(User.GetUserId()!, id, User.GetEmail()));
+
     [HttpGet("/api/me")]
     public IActionResult Me() =>
         Ok(new

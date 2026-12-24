@@ -13,5 +13,6 @@ public record TicketResponse(
     DateTime UpdatedAt,
     List<StatusHistoryEntry> StatusHistory,
     string? CreatedByEmail,
-    IReadOnlyList<TicketStatus> AllowedTransitions
+    IReadOnlyList<TicketStatus> AllowedTransitions,
+    bool RequesterCanClose
 );

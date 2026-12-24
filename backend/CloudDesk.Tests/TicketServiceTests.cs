@@ -175,4 +175,76 @@ public async Task GetAllAsync_PagesThroughResults()
     Assert.Single(page2.Items);
     Assert.Null(page2.NextToken);
 }
+
+    // ---- Requester closes their own ticket ----
+
+    [Fact]
+    public async Task CloseAsync_OpenTicket_ClosesAndRecordsRequesterInHistory()
+    {
+        var service = CreateService();
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+
+        var closed = await service.CloseAsync("user-1", created.Id, "user-1@example.com");
+
+        Assert.Equal(TicketStatus.Closed, closed.Status);
+        Assert.False(closed.RequesterCanClose);
+        Assert.Empty(closed.AllowedTransitions);
+        Assert.Equal(2, closed.StatusHistory.Count);
+        Assert.Equal(TicketStatus.Closed, closed.StatusHistory[1].Status);
+        Assert.Equal("user-1", closed.StatusHistory[1].ChangedBy);
+        Assert.Equal("user-1@example.com", closed.StatusHistory[1].ChangedByEmail);
+    }
+
+    [Fact]
+    public async Task CloseAsync_ResolvedTicket_Closes()
+    {
+        var service = CreateService();
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+        await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.InProgress, "admin@example.com");
+        await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.Resolved, "admin@example.com");
+
+        var closed = await service.CloseAsync("user-1", created.Id, "user-1@example.com");
+
+        Assert.Equal(TicketStatus.Closed, closed.Status);
+    }
+
+    [Fact]
+    public async Task CloseAsync_InProgressTicket_Throws()
+    {
+        var service = CreateService();
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+        await service.UpdateStatusAsync("admin-1", created.Id, TicketStatus.InProgress, "admin@example.com");
+
+        await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
+            service.CloseAsync("user-1", created.Id, "user-1@example.com"));
+    }
+
+    [Fact]
+    public async Task CloseAsync_AlreadyClosedTicket_Throws()
+    {
+        var service = CreateService();
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+        await service.CloseAsync("user-1", created.Id, "user-1@example.com");
+
+        await Assert.ThrowsAsync<CloudDesk.Api.Errors.InvalidStatusTransitionException>(() =>
+            service.CloseAsync("user-1", created.Id, "user-1@example.com"));
+    }
+
+    [Fact]
+    public async Task CloseAsync_AnotherUsersTicket_ThrowsNotFound()
+    {
+        var service = CreateService();
+        var created = await service.CreateAsync("user-1", ValidRequest(), "user-1@example.com");
+
+        await Assert.ThrowsAsync<CloudDesk.Api.Errors.NotFoundException>(() =>
+            service.CloseAsync("user-2", created.Id, "user-2@example.com"));
+    }
+
+    [Theory]
+    [InlineData(TicketStatus.Open, true)]
+    [InlineData(TicketStatus.InProgress, false)]
+    [InlineData(TicketStatus.Resolved, true)]
+    [InlineData(TicketStatus.Closed, false)]
+    public void RequesterCanClose_OnlyOpenOrResolved(TicketStatus status, bool expected) =>
+        Assert.Equal(expected, TicketStatusRules.RequesterCanClose(status));
 }

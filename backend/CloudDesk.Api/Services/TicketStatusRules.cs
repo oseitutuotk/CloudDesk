@@ -15,6 +15,14 @@ public static class TicketStatusRules
 
     private static readonly IReadOnlyList<TicketStatus> ClosedTransitions = [];
 
+    /// <summary>
+    /// Whether the person who created a ticket may close it themselves:
+    /// withdraw it while Open, or confirm the fix once Resolved. Not while an
+    /// agent is working on it (InProgress), and Closed is final.
+    /// </summary>
+    public static bool RequesterCanClose(TicketStatus status) =>
+        status is TicketStatus.Open or TicketStatus.Resolved;
+
     public static IReadOnlyList<TicketStatus> AllowedFrom(TicketStatus from) =>
         from switch
         {

@@ -61,7 +61,8 @@ public class TicketService : ITicketService
     private static TicketResponse ToResponse(Ticket t) =>
         new(t.Id, t.Title, t.Description, t.Category, t.Priority,
             t.Status, t.CreatedAt, t.UpdatedAt, t.StatusHistory,
-            t.CreatedByEmail, TicketStatusRules.AllowedFrom(t.Status));
+            t.CreatedByEmail, TicketStatusRules.AllowedFrom(t.Status),
+            TicketStatusRules.RequesterCanClose(t.Status));
 
     public async Task<PagedResponse<TicketResponse>> GetAllAsync(
         TicketStatus? status, int limit, string? nextToken)
@@ -75,6 +76,36 @@ public class TicketService : ITicketService
     {
         var ticket = await _repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"Ticket {id} was not found");
+        return ToResponse(ticket);
+    }
+
+    /// <summary>The ticket's creator closes it (withdraw while Open, or confirm a fix once Resolved).</summary>
+    public async Task<TicketResponse> CloseAsync(string userId, string id, string? userEmail)
+    {
+        var ticket = await _repository.GetByIdAsync(id);
+
+        // Same as GetByIdAsync: "not yours" looks exactly like "not found".
+        if (ticket is null || ticket.UserId != userId)
+        {
+            throw new NotFoundException($"Ticket {id} was not found");
+        }
+
+        if (!TicketStatusRules.RequesterCanClose(ticket.Status))
+        {
+            throw new InvalidStatusTransitionException(
+                $"Ticket cannot be closed while it is {ticket.Status}");
+        }
+
+        ticket.Status = TicketStatus.Closed;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        ticket.StatusHistory.Add(new StatusHistoryEntry
+        {
+            Status = TicketStatus.Closed,
+            ChangedBy = userId,
+            ChangedByEmail = userEmail,
+        });
+
+        await _repository.UpdateAsync(ticket);
         return ToResponse(ticket);
     }
 

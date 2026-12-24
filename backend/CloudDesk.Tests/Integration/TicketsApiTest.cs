@@ -99,4 +99,53 @@ public class TicketsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
+
+    // ---- POST /api/tickets/{id}/close ----
+
+    [Fact]
+    public async Task Owner_CanCloseOpenTicket()
+    {
+        var owner = Client("u1", email: "u1@example.com");
+        var created = await CreateTicket(owner);
+        Assert.True(created.GetProperty("requesterCanClose").GetBoolean());
+        var id = created.GetProperty("id").GetString()!;
+
+        var res = await owner.PostAsync($"/api/tickets/{id}/close", null);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Closed", body.GetProperty("status").GetString());
+        Assert.False(body.GetProperty("requesterCanClose").GetBoolean());
+    }
+
+    [Fact]
+    public async Task OtherUser_CannotCloseTicket_Returns404()
+    {
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
+
+        var res = await Client("u2").PostAsync($"/api/tickets/{id}/close", null);
+
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task NoUser_CannotCloseTicket_Returns401()
+    {
+        var id = (await CreateTicket(Client("u1"))).GetProperty("id").GetString()!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Client().PostAsync($"/api/tickets/{id}/close", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Owner_CannotCloseInProgressTicket_Returns409()
+    {
+        var owner = Client("u1");
+        var id = (await CreateTicket(owner)).GetProperty("id").GetString()!;
+        (await Client("a1", "[admin]").PatchAsJsonAsync(
+            $"/api/admin/tickets/{id}/status", new { status = "InProgress" })).EnsureSuccessStatusCode();
+
+        var res = await owner.PostAsync($"/api/tickets/{id}/close", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, res.StatusCode);
+    }
 }
