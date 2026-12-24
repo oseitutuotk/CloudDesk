@@ -1,6 +1,6 @@
 import { ApiError, type RequestOptions } from "@/api/apiClient";
 import type { PagedResponse, Ticket, TicketStatus } from "@/api/types";
-import { adminDemoTickets } from "./demoTickets";
+import { adminDemoTickets, mockRequesterCanClose } from "./demoTickets";
 
 /*
  * Development only: a stand-in for the backend so /_shell/admin can be
@@ -61,6 +61,7 @@ export function createDevApi({ conflict }: { conflict: boolean }) {
         status,
         updatedAt: now,
         allowedTransitions: MOCK_RULES[status],
+        requesterCanClose: mockRequesterCanClose(status),
         statusHistory: [
           ...ticket.statusHistory,
           { status, changedAt: now, changedBy: "dev", changedByEmail: "ama.mensah@example.com" },
@@ -73,6 +74,33 @@ export function createDevApi({ conflict }: { conflict: boolean }) {
     // The signed-in preview user's own tickets.
     const mine = () => [...store.values()].filter((t) => t.createdByEmail === "ama.mensah@example.com");
     if (path === "/api/tickets") return mine();
+
+    const close = path.match(/^\/api\/tickets\/([^/]+)\/close$/);
+    if (close && method === "POST") {
+      const ticket = mine().find((t) => t.id === decodeURIComponent(close[1]!));
+      if (!ticket) throw notFound();
+      if (!mockRequesterCanClose(ticket.status)) {
+        throw new ApiError({
+          status: 409,
+          title: "Invalid status transition",
+          detail: `Ticket cannot be closed while it is ${ticket.status}`,
+        });
+      }
+      const now = new Date().toISOString();
+      const closed: Ticket = {
+        ...ticket,
+        status: "Closed",
+        updatedAt: now,
+        allowedTransitions: [],
+        requesterCanClose: false,
+        statusHistory: [
+          ...ticket.statusHistory,
+          { status: "Closed", changedAt: now, changedBy: "dev", changedByEmail: "ama.mensah@example.com" },
+        ],
+      };
+      store.set(closed.id, closed);
+      return closed;
+    }
     const own = path.match(/^\/api\/tickets\/([^/]+)$/);
     if (own) {
       const ticket = mine().find((t) => t.id === decodeURIComponent(own[1]!));

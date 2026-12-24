@@ -1,4 +1,4 @@
-import type { TicketStatus } from "@/api/types";
+import { TICKET_STATUSES, type TicketStatus } from "@/api/types";
 
 /**
  * Labels and colours only. Which statuses a ticket can move to always comes
@@ -46,3 +46,8 @@ export const statusConfig: Record<TicketStatus, StatusStyle> = {
     ring: "border-gray-500",
   },
 };
+
+/** The backend's messages name enum values ("InProgress"); show the labels people see instead. */
+export function withStatusLabels(message: string) {
+  return TICKET_STATUSES.reduce((text, s) => text.replace(new RegExp(`\\b${s}\\b`, "g"), statusConfig[s].label), message);
+}

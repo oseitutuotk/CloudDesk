@@ -38,6 +38,9 @@ const rows: [string, TicketStatus, TicketPriority, TicketCategory, number, numbe
   ["Where do I submit expense receipts now?", "Closed", "Low", "GeneralEnquiry", 3000, 2900],
 ];
 
+/** Mock-only copy of the backend's TicketStatusRules.RequesterCanClose, for the preview data. */
+export const mockRequesterCanClose = (status: TicketStatus) => status === "Open" || status === "Resolved";
+
 const hex = (n: number) => n.toString(16).padStart(2, "0");
 
 export function demoTickets(now = Date.now()): Ticket[] {
@@ -58,6 +61,7 @@ export function demoTickets(now = Date.now()): Ticket[] {
       statusHistory: historyFor(status, created, updated, i),
       createdByEmail: REQUESTER,
       allowedTransitions: [],
+      requesterCanClose: mockRequesterCanClose(status),
     };
   });
 }
@@ -114,6 +118,7 @@ export function adminDemoTickets(now = Date.now()): Ticket[] {
       ),
       createdByEmail: requester,
       allowedTransitions: [],
+      requesterCanClose: mockRequesterCanClose(status),
     };
   });
   return [...demoTickets(now), ...extra];

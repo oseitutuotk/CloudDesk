@@ -258,7 +258,7 @@ export function CreateTicketModal({ open, onClose, onCreated }: CreateTicketModa
       <Modal
         open={confirmingDiscard}
         onOpenChange={setConfirmingDiscard}
-        title="Discard this ticket?"
+        title="Discard your draft?"
         description="What you've written will be lost."
         className="max-w-[400px]"
         footer={
@@ -273,7 +273,7 @@ export function CreateTicketModal({ open, onClose, onCreated }: CreateTicketModa
                 onClose();
               }}
             >
-              Discard
+              Discard draft
             </Button>
           </>
         }

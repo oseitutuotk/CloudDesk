@@ -14,6 +14,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { apiErrorMessage } from "@/lib/errors";
 import { ActivityTimeline } from "./ActivityTimeline";
+import { CloseTicketButton } from "./CloseTicketButton";
 import { categoryConfig } from "./fieldConfig";
 import { PriorityIndicator } from "./PriorityIndicator";
 import { ticketKey } from "./ticketKey";
@@ -159,7 +160,15 @@ function TicketBody({
       <h2 className="text-title font-semibold [grid-area:title] [overflow-wrap:anywhere]">{ticket.title}</h2>
 
       <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-4 [grid-area:details] sm:grid-cols-1">
-        <DetailRow label="Status">{renderStatus ? renderStatus(ticket) : <Lozenge status={ticket.status} />}</DetailRow>
+        <DetailRow label="Status">
+          {renderStatus ? renderStatus(ticket) : <Lozenge status={ticket.status} />}
+          {/* The creator can close it themselves while it's Open or Resolved (the API decides). */}
+          {mode === "user" && ticket.requesterCanClose && (
+            <div className="mt-2">
+              <CloseTicketButton ticket={ticket} />
+            </div>
+          )}
+        </DetailRow>
         {mode === "admin" && ticket.createdByEmail && (
           <DetailRow label="Requester">
             <Tooltip content={ticket.createdByEmail}>

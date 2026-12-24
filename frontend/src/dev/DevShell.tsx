@@ -45,8 +45,9 @@ export default function DevShell() {
     const tickets = empty ? [] : demoTickets();
     queryClient.setQueryData(ticketKeys.mine(), tickets);
     for (const t of tickets) queryClient.setQueryData(ticketKeys.mineDetail(t.id), t);
-    // Never refetch here: there is no session, so a real request would 401.
-    queryClient.setQueryDefaults(ticketKeys.mine(), { staleTime: Infinity });
+    // The fake API (devApi.ts) answers refetches; only the empty-state demo must not
+    // refetch, or the fake API's tickets would replace the empty list.
+    if (empty) queryClient.setQueryDefaults(ticketKeys.mine(), { staleTime: Infinity });
   });
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("demo") !== "create") return;

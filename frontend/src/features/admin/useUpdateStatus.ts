@@ -1,10 +1,11 @@
-import { useMutation, useMutationState, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isApiError } from "@/api/apiClient";
 import { meQueryKey } from "@/api/me";
 import { ticketKeys, updateTicketStatus } from "@/api/tickets";
-import { TICKET_STATUSES, type Me, type PagedResponse, type Ticket, type TicketStatus } from "@/api/types";
-import { statusConfig } from "@/features/tickets/statusConfig";
+import type { Me, Ticket, TicketStatus } from "@/api/types";
+import { statusConfig, withStatusLabels } from "@/features/tickets/statusConfig";
+import { patchCachedTicket } from "@/features/tickets/ticketCache";
 import { apiErrorMessage } from "@/lib/errors";
 
 interface Variables {
@@ -14,21 +15,6 @@ interface Variables {
 }
 
 const mutationKey = ["tickets", "updateStatus"] as const;
-
-/** The backend's messages name enum values ("InProgress"); show the labels people see instead. */
-function withStatusLabels(message: string) {
-  return TICKET_STATUSES.reduce((text, s) => text.replace(new RegExp(`\\b${s}\\b`, "g"), statusConfig[s].label), message);
-}
-
-/** Apply a change to every cached copy of one ticket: admin pages, admin detail, and the admin's own list. */
-function patchTicket(queryClient: QueryClient, id: string, change: (t: Ticket) => Ticket) {
-  queryClient.setQueriesData<PagedResponse<Ticket>>({ queryKey: ticketKeys.adminLists() }, (page) =>
-    page ? { ...page, items: page.items.map((t) => (t.id === id ? change(t) : t)) } : page,
-  );
-  queryClient.setQueryData<Ticket>(ticketKeys.adminDetail(id), (t) => (t ? change(t) : t));
-  queryClient.setQueryData<Ticket[]>(ticketKeys.mine(), (list) => list?.map((t) => (t.id === id ? change(t) : t)));
-  queryClient.setQueryData<Ticket>(ticketKeys.mineDetail(id), (t) => (t ? change(t) : t));
-}
 
 /**
  * Optimistic status change: the lozenge and list row update at once, the
@@ -48,7 +34,7 @@ export function useUpdateStatus() {
 
       const me = queryClient.getQueryData<Me>(meQueryKey);
       const now = new Date().toISOString();
-      patchTicket(queryClient, ticket.id, (t) => ({
+      patchCachedTicket(queryClient, ticket.id, (t) => ({
         ...t,
         status,
         updatedAt: now,
@@ -62,13 +48,13 @@ export function useUpdateStatus() {
     },
 
     onSuccess: (updated) => {
-      patchTicket(queryClient, updated.id, () => updated);
+      patchCachedTicket(queryClient, updated.id, () => updated);
       toast.success(`Moved to ${statusConfig[updated.status].label}`);
     },
 
     onError: (error, variables) => {
       const { ticket } = variables;
-      patchTicket(queryClient, ticket.id, (t) => ({
+      patchCachedTicket(queryClient, ticket.id, (t) => ({
         ...t,
         status: ticket.status,
         updatedAt: ticket.updatedAt,

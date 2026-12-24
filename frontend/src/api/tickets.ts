@@ -32,6 +32,11 @@ export function createTicket(body: CreateTicketRequest) {
   return apiRequest<Ticket>("/api/tickets", { method: "POST", body });
 }
 
+/** The creator closes their own ticket. 404 if it isn't theirs, 409 if its status doesn't allow it. */
+export function closeMyTicket(id: string) {
+  return apiRequest<Ticket>(`/api/tickets/${encodeURIComponent(id)}/close`, { method: "POST" });
+}
+
 export function getAdminTicket(id: string, signal?: AbortSignal) {
   return apiRequest<Ticket>(`/api/admin/tickets/${encodeURIComponent(id)}`, { signal });
 }

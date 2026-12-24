@@ -39,6 +39,8 @@ export interface Ticket {
   statusHistory: StatusHistoryEntry[];
   createdByEmail: string | null;
   allowedTransitions: TicketStatus[];
+  /** Whether the ticket's creator may close it themselves (the backend decides: Open or Resolved). */
+  requesterCanClose: boolean;
 }
 
 export interface PagedResponse<T> {
