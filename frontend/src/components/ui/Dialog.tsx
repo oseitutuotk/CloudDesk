@@ -27,6 +27,12 @@ interface ModalProps extends ContentEvents {
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /**
+   * "top" (default): sits near the top, so content that grows (a textarea)
+   * extends downwards instead of shifting the dialog. "center": vertically
+   * centred, for short fixed-size dialogs such as confirmations.
+   */
+  placement?: "top" | "center";
 }
 
 /** Centered dialog: fade + scale from 0.98 over 150ms. */
@@ -38,6 +44,7 @@ export function Modal({
   children,
   footer,
   className,
+  placement = "top",
   ...events
 }: ModalProps) {
   const reduce = useReducedMotion();
@@ -48,14 +55,14 @@ export function Modal({
       <AnimatePresence>
         {open && (
           <RD.Portal forceMount>
-            {/*
-              The overlay also positions and scrolls the dialog. It sits near the top
-              rather than dead centre, so a growing textarea extends it downwards
-              instead of shifting the whole dialog up on every new line.
-            */}
+            {/* The overlay also positions and scrolls the dialog (see placement). */}
             <RD.Overlay asChild forceMount>
               <motion.div
-                className={cn(overlayClasses, "z-50 grid items-start justify-items-center overflow-y-auto p-4 sm:px-6 sm:pb-6 sm:pt-[10vh]")}
+                className={cn(
+                  overlayClasses,
+                  "z-50 grid justify-items-center overflow-y-auto p-4",
+                  placement === "center" ? "items-center sm:p-6" : "items-start sm:px-6 sm:pb-6 sm:pt-[10vh]",
+                )}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

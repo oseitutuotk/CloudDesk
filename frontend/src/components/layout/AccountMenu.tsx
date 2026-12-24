@@ -1,5 +1,4 @@
 import { LogOut } from "lucide-react";
-import { useAuth } from "@/auth/AuthProvider";
 import { Avatar, AvatarSkeleton } from "@/components/ui/Avatar";
 import {
   DropdownMenu,
@@ -9,11 +8,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/Dropdown";
+import { useRef } from "react";
 import { useMe } from "@/hooks/useMe";
+import { useSignOutConfirm } from "./SignOutConfirm";
 
 /** The avatar button and its menu: the only place to sign out. */
 export function AccountMenu() {
-  const { signOut } = useAuth();
+  const { requestSignOut } = useSignOutConfirm();
+  // Opening a dialog while the menu is still closing leaves the page unclickable
+  // (both fight over focus and pointer events), so wait until the menu has closed.
+  const signOutAfterClose = useRef(false);
   const { data: me, isPending } = useMe();
 
   if (isPending) return <AvatarSkeleton />;
@@ -31,7 +35,15 @@ export function AccountMenu() {
           <Avatar email={email} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64">
+      <DropdownMenuContent
+        className="w-64"
+        onCloseAutoFocus={(e) => {
+          if (!signOutAfterClose.current) return;
+          signOutAfterClose.current = false;
+          e.preventDefault(); // the dialog takes focus instead of the avatar button
+          requestSignOut();
+        }}
+      >
         <DropdownMenuLabel className="flex flex-col gap-1 px-2 py-2">
           <span className="text-xs text-muted">Signed in as</span>
           <span className="truncate text-base font-medium text-ink" title={email ?? undefined}>
@@ -42,7 +54,7 @@ export function AccountMenu() {
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem tone="danger" icon={<LogOut size={14} />} onSelect={() => void signOut()}>
+        <DropdownMenuItem tone="danger" icon={<LogOut size={14} />} onSelect={() => (signOutAfterClose.current = true)}>
           Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

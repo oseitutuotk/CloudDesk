@@ -5,6 +5,7 @@ import { Sheet } from "@/components/ui/Dialog";
 import { CreateTicketProvider } from "@/features/tickets/CreateTicketProvider";
 import { useLocalStorageState } from "@/hooks/useLocalStorageState";
 import { Sidebar } from "./Sidebar";
+import { SignOutConfirmProvider } from "./SignOutConfirm";
 import { TopBar } from "./TopBar";
 
 /**
@@ -20,31 +21,33 @@ export function AppShell() {
 
   return (
     <CreateTicketProvider>
-      <div className="flex min-h-dvh">
-        <div className="sticky top-0 hidden h-dvh shrink-0 md:block">
-          <Sidebar collapsed={collapsed} />
-        </div>
+      <SignOutConfirmProvider>
+        <div className="flex min-h-dvh">
+          <div className="sticky top-0 hidden h-dvh shrink-0 md:block">
+            <Sidebar collapsed={collapsed} />
+          </div>
 
-        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title="Menu" className="w-sidebar md:hidden">
-          <Sidebar collapsed={false} onNavigate={() => setDrawerOpen(false)} className="shadow-none" />
-        </Sheet>
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen} side="left" title="Menu" className="w-sidebar md:hidden">
+            <Sidebar collapsed={false} onNavigate={() => setDrawerOpen(false)} className="shadow-none" />
+          </Sheet>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar
-            onOpenMenu={() => setDrawerOpen(true)}
-            sidebarCollapsed={collapsed}
-            onToggleSidebar={() => setCollapsed((c) => !c)}
-          />
-          <main className="flex-1">
-            <ErrorBoundary resetKey={pathname}>
-              {/* The sidebar and top bar stay on screen while a page's code downloads. */}
-              <Suspense fallback={null}>
-                <Outlet />
-              </Suspense>
-            </ErrorBoundary>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <TopBar
+              onOpenMenu={() => setDrawerOpen(true)}
+              sidebarCollapsed={collapsed}
+              onToggleSidebar={() => setCollapsed((c) => !c)}
+            />
+            <main className="flex-1">
+              <ErrorBoundary resetKey={pathname}>
+                {/* The sidebar and top bar stay on screen while a page's code downloads. */}
+                <Suspense fallback={null}>
+                  <Outlet />
+                </Suspense>
+              </ErrorBoundary>
+            </main>
+          </div>
         </div>
-      </div>
+      </SignOutConfirmProvider>
     </CreateTicketProvider>
   );
 }

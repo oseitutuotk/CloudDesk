@@ -1,10 +1,11 @@
-import { Inbox, LayoutList, type LucideIcon } from "lucide-react";
+import { Inbox, LayoutList, LogOut, type LucideIcon } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useMe } from "@/hooks/useMe";
 import { cn } from "@/lib/cn";
 import { LogoMark } from "./LogoMark";
+import { useSignOutConfirm } from "./SignOutConfirm";
 
 interface NavItem {
   to: string;
@@ -79,6 +80,10 @@ export function Sidebar({ collapsed, onNavigate, className }: SidebarProps) {
           )
         )}
       </ul>
+
+      <div className="shrink-0 border-t border-line px-[16px] py-[16px]">
+        <SignOutButton collapsed={collapsed} onNavigate={onNavigate} />
+      </div>
     </nav>
   );
 }
@@ -118,5 +123,35 @@ function SidebarLink({
     </Tooltip>
   ) : (
     link
+  );
+}
+
+/** Same shape and icon line as the nav links; red on hover. Asks for confirmation first. */
+function SignOutButton({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const { requestSignOut } = useSignOutConfirm();
+  const button = (
+    <button
+      type="button"
+      onClick={() => {
+        onNavigate?.(); // closes the mobile drawer
+        requestSignOut();
+      }}
+      aria-label={collapsed ? "Sign out" : undefined}
+      className={cn(
+        "flex h-[40px] w-full items-center gap-[12px] whitespace-nowrap rounded-full px-[11px] text-base text-muted transition-colors",
+        "hover:bg-danger-soft hover:text-danger focus-visible:bg-danger-soft focus-visible:text-danger",
+      )}
+    >
+      <LogOut aria-hidden size={18} className="shrink-0" />
+      <span className={cn("transition-opacity duration-150", collapsed && "opacity-0")}>Sign out</span>
+    </button>
+  );
+
+  return collapsed ? (
+    <Tooltip content="Sign out" side="right">
+      {button}
+    </Tooltip>
+  ) : (
+    button
   );
 }
