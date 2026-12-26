@@ -4,7 +4,7 @@ A serverless support ticketing system on AWS. Users sign up, raise tickets and f
 
 
 **Live demo:** https://dy7x64u9e7mhd.cloudfront.net
-**Admin access:** available on request (the admin group is assigned manually in Cognito).
+**Admin access:** available on request (the `admin` and `demo-admin` groups are assigned manually in Cognito).
 
 ![My tickets with the ticket detail panel open](docs/screenshots/my-tickets.png)
 
@@ -24,7 +24,8 @@ A serverless support ticketing system on AWS. Users sign up, raise tickets and f
 - View every ticket, filter by status and page through results
 - Move tickets through the workflow, from a row's menu or the detail panel. The menu offers only the transitions the backend allows
 - Change the status of your own tickets from My tickets too (row menu or detail panel)
-- See who raised each ticket and who made each status change
+- Real admins see who raised each ticket and who made each status change
+- Demo admins have the same admin navigation and actions, but requester and status-history email addresses are masked
 
 **Status workflow**
 
@@ -55,7 +56,7 @@ flowchart LR
 | Frontend | React 18, Vite, TypeScript, Tailwind CSS, React Router, TanStack Query, Amplify Auth, react-hook-form, zod, Radix UI |
 | Hosting | S3 (private) behind CloudFront with Origin Access Control and SPA fallback |
 | API | ASP.NET Core Web API (.NET 10) on AWS Lambda behind an API Gateway HTTP API |
-| Auth | Amazon Cognito user pool (email as username, `admin` group), JWT authorizer on every route |
+| Auth | Amazon Cognito user pool (email as username, `admin` and `demo-admin` groups), JWT authorizer on every route |
 | Data | DynamoDB with two global secondary indexes (`UserIdIndex`, `StatusIndex`) |
 | Infrastructure | AWS SAM / CloudFormation |
 | CI/CD | GitHub Actions with OIDC (no stored AWS keys) |
@@ -63,6 +64,7 @@ flowchart LR
 ### Design decisions
 
 - **Auth is checked at the edge.** API Gateway validates the Cognito JWT before the Lambda runs. The app then only reads claims (`sub`, `email`, `cognito:groups`) and applies an `Admin` policy.
+- **Demo admins get reduced email visibility.** Members of `demo-admin` (but not `admin`) receive masked requester and status-history emails from the admin ticket endpoints. The frontend's existing `isAdmin` response is unchanged.
 - **ID token, not access token.** The ID token carries the `email` claim, which the API stores on tickets and status changes so admins see people, not opaque IDs.
 - **Ownership failures return 404, not 403.** A user cannot learn whether someone else's ticket exists.
 - **One source of truth for workflow rules.** The API returns `allowedTransitions` and `requesterCanClose` on every ticket. The frontend never duplicates the rules, and the backend still answers 409 on an invalid move.
@@ -102,9 +104,9 @@ infrastructure/github-oidc.yaml     Deploy role for GitHub Actions
 dotnet test backend/CloudDesk.Tests
 ```
 
-The 40 tests are a mix of unit and integration tests:
+The tests are a mix of unit and integration tests:
 - Unit tests check the workflow rules and the ticket service, including who may close a ticket and when.
-- Integration tests boot the real API in memory with `WebApplicationFactory`, swap DynamoDB for an in-memory repository, and inject fake users. They cover authentication, the admin policy, ownership rules, validation, workflow transitions and error mapping.
+- Integration tests boot the real API in memory with `WebApplicationFactory`, swap DynamoDB for an in-memory repository, and inject fake users. They cover authentication, the admin policy, ownership rules, validation, workflow transitions, error mapping, and real-versus-demo admin email visibility.
 
 The frontend is checked with `npm run typecheck` and a production build on every push.
 
@@ -162,9 +164,23 @@ The dev server must run on http://localhost:5173, the only local origin the API 
 
 GitHub proves its identity to AWS with a short-lived OIDC token. The role trusts only this repository's `main` branch.
 
-## Making a user an admin
+## Cognito admin and demo-admin accounts
 
-Add the user to the `admin` group in the Cognito console, then have them sign in again so the new group is in their token.
+The application stack creates both Cognito groups:
+
+- `admin`: full admin access.
+- `demo-admin`: admin access with requester and status-history email addresses masked in API responses.
+
+To grant real admin access, add the user to `admin` in the Cognito console.
+
+For a separate public/demo account:
+
+1. The `demo-admin` group is included in `infrastructure/template.yaml`; deploy the stack to create it.
+2. Sign up on the live site with the dedicated demo email and verify the account.
+3. In Cognito, open the user pool, select **Users**, choose the account, and use **Add user to group** to add it to `demo-admin`.
+4. Sign out and sign in again so the new group appears in the ID token.
+
+Group membership should be assigned manually for both account types. After changing groups, the user must sign in again to refresh its Cognito groups claim.
 
 ## Cost
 
